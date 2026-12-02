@@ -1,0 +1,66 @@
+<header class="page-hero">
+  <h1>Questions, answered.</h1>
+  <p>Everything about ordering bespoke from MDs. Can't find it? <a routerLink="/contact">Contact us</a>.</p>
+</header>
+
+<div class="faq">
+  <section aria-labelledby="faq-ordering">
+    <h2 id="faq-ordering">Ordering</h2>
+    <details>
+      <summary>How does ordering online work?</summary>
+      <p>Choose a garment and a cloth, design every detail, then give us your measurements or book a fitting. Our master tailor reviews your order before anything is cut, and contacts you if something needs checking.</p>
+    </details>
+    <details>
+      <summary>What can I order?</summary>
+      <p>Shirts, trousers, jackets, two-piece suits, three-piece suits and waistcoats.</p>
+    </details>
+    <details>
+      <summary>Can I see and feel the cloth first?</summary>
+      <p>Yes. Order a swatch kit with up to 8 cloths and a tape measure, or visit the atelier in {{ site.address.city }}.</p>
+    </details>
+    <details>
+      <summary>Can I change my order after placing it?</summary>
+      <p>Yes, free of charge until your cloth is cut. Contact us as soon as possible; once cutting starts, the order can no longer be changed.</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="faq-fit">
+    <h2 id="faq-fit">Measurements &amp; fit</h2>
+    <details>
+      <summary>How do I give my measurements?</summary>
+      <p>Measure yourself with our step-by-step guide, measure a garment that already fits you well, or book a fitting in the atelier, at home or by video.</p>
+    </details>
+    <details>
+      <summary>What if I measure myself wrongly?</summary>
+      <p>Our tailor checks every set of measurements before cutting and will contact you if anything looks unusual. You can also send photos to help us check.</p>
+    </details>
+    <details id="fit-guarantee">
+      <summary>What is the fit guarantee?</summary>
+      <p>If your first garment from us doesn't fit, tell us within {{ site.policy.fitGuaranteeDays }} days of delivery and we will alter or remake it. See our <a routerLink="/terms" fragment="fit-guarantee">Terms of Sale</a> for details.</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="faq-delivery">
+    <h2 id="faq-delivery">Payment &amp; delivery</h2>
+    <details>
+      <summary>How long does it take?</summary>
+      <p>Usually {{ site.policy.productionTime }} from confirmed order to delivery, depending on the garment and cloth. Full bespoke garments with a basted fitting take longer.</p>
+    </details>
+    <details>
+      <summary>How can I pay?</summary>
+      <p>You choose at checkout. Where offered, you can pay in cash when your order is delivered. Or you can pay by card or wallet on a secure payment page run by Stripe, which shows any sales tax for your delivery address before you pay; we never see or store your card number. All prices are in US dollars (USD) and delivery is free.</p>
+    </details>
+    <details>
+      <summary>Can I return a bespoke garment?</summary>
+      <p>Because each garment is made for you alone, we can't accept returns for a change of mind. If a garment is faulty or not made as ordered, we will repair, remake or refund it in full.</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="faq-account">
+    <h2 id="faq-account">Your data</h2>
+    <details>
+      <summary>How do you protect my measurements and details?</summary>
+      <p>We use your details only to make and deliver your order, never sell them, and keep them secured. Read our <a routerLink="/privacy">Privacy Policy</a>.</p>
+    </details>
+  </section>
+</div>

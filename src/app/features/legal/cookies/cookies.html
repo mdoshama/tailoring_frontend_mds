@@ -1,0 +1,35 @@
+<header class="page-hero">
+  <h1>Cookie Policy</h1>
+  <p>We keep cookies to the minimum the site needs.</p>
+</header>
+
+<article class="prose">
+  <p class="prose__meta">Last updated: {{ site.policy.lastUpdated }}</p>
+
+  <h2>What cookies are</h2>
+  <p>Cookies are small files a website stores in your browser so it can remember things between pages.</p>
+
+  <h2>Cookies we use</h2>
+  <p>We use only <strong>strictly necessary</strong> cookies:</p>
+  <ul>
+    <li><strong>Sign-in:</strong> keeps you signed in to your account securely.</li>
+    <li><strong>Security:</strong> protects forms and payments against forged requests.</li>
+    <li><strong>Your bag:</strong> remembers the garment you are designing and what is in your bag.</li>
+  </ul>
+  <p>The site cannot work without these, so they don't need your consent.</p>
+
+  <h2>What we don't use</h2>
+  <p>
+    We don't use advertising cookies or third-party trackers. If we ever add analytics or marketing cookies, we will
+    ask for your consent first and update this page.
+  </p>
+
+  <h2>Managing cookies</h2>
+  <p>You can delete or block cookies in your browser settings. If you block necessary cookies, signing in and checkout will not work.</p>
+
+  <h2>Contact</h2>
+  <p>
+    Questions? Email <a [href]="'mailto:' + site.email">{{ site.email }}</a> or read our
+    <a routerLink="/privacy">Privacy Policy</a>.
+  </p>
+</article>

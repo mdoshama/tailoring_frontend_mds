@@ -6,7 +6,9 @@ import {
   withInMemoryScrolling,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { adminSessionInterceptor } from './features/admin/admin-session.interceptor';
 import { apiErrorInterceptor } from './core/http/api-error.interceptor';
+import { customerSessionInterceptor } from './core/auth/customer-session.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -17,6 +19,6 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
     // Angular's built-in XSRF protection stays on (XSRF-TOKEN cookie -> X-XSRF-TOKEN header).
-    provideHttpClient(withFetch(), withInterceptors([apiErrorInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([adminSessionInterceptor, customerSessionInterceptor, apiErrorInterceptor])),
   ],
 };

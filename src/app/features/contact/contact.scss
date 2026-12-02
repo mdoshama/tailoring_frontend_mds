@@ -1,0 +1,98 @@
+.contact {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 22px 56px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+}
+
+.contact__card {
+  min-width: 0;
+  padding: 32px 28px;
+  border-radius: 18px;
+  background: var(--color-bg-alt);
+
+  h2 {
+    margin: 0 0 14px;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  address {
+    font-style: normal;
+    line-height: 1.5;
+  }
+}
+
+.contact__muted {
+  margin: 12px 0 16px;
+  color: var(--color-text-muted);
+}
+
+.contact__link {
+  display: inline-block;
+  margin-top: 4px;
+}
+
+.contact__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+
+  dt {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+}
+
+.contact__social {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+// Comfortable touch targets (Apple HIG: 44pt).
+.contact__list a,
+.contact__social a,
+.contact__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+// The booking call to action spans the full width, like an Apple promo band.
+.contact__card:last-child {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 40px 48px;
+  background: #1d1d1f;
+  color: #f5f5f7;
+
+  h2 {
+    margin: 0;
+    font-size: 32px;
+  }
+
+  .contact__muted {
+    margin: 6px 0 0;
+    color: #a1a1a6;
+  }
+}
+
+.contact__list dd a {
+  font-size: 15px;
+}

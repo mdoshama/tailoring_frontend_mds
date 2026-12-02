@@ -1,0 +1,32 @@
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.tile {
+  display: grid; gap: 6px; padding: 20px; border-radius: 16px; background: #fff; color: var(--ink); text-decoration: none; box-shadow: 0 0 0 1px rgb(0 0 0 / 4%);
+  &:hover { text-decoration: none; }
+}
+a.tile:hover { box-shadow: 0 0 0 1px #c7c7cc; }
+.tile--alert { background: #1d1d1f; color: #fff; .tile__l { color: #c7c7cc; } }
+.tile__n { font-size: 34px; line-height: 1; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.tile__l { font-size: 13px; color: var(--muted); }
+
+.pipe {
+  margin-bottom: 16px;
+  ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+  a { display: grid; gap: 8px; justify-items: start; padding: 12px; border-radius: 12px; color: var(--ink); text-decoration: none; &:hover { background: #f7f7f9; text-decoration: none; } }
+}
+.pipe__n { font-size: 26px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pipe__bar { width: 100%; height: 4px; border-radius: 4px; background: #eeeef1; overflow: hidden; span { display: block; height: 100%; border-radius: 4px; background: var(--gold); } }
+.pipe__done { margin: 12px 12px 0; font-size: 13px; }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.list {
+  margin: 0; padding: 0; list-style: none;
+  a {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 8px; border-radius: 10px; color: var(--ink); font-size: 14px; text-decoration: none;
+    &:hover { background: #f7f7f9; text-decoration: none; }
+  }
+  li + li { border-top: 1px solid #f0f0f3; }
+  b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  span { justify-self: end; }
+  small { color: var(--muted); font-size: 12.5px; &:nth-of-type(2) { justify-self: end; } }
+}
+.empty { padding: 20px 8px; text-align: left; }

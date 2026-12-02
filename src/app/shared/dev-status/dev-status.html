@@ -1,0 +1,8 @@
+<div class="dev-status" [class]="'dev-status--' + state()" role="status" aria-live="polite">
+  <span class="dev-status__dot" aria-hidden="true"></span>
+  @switch (state()) {
+    @case ('up') { API connected }
+    @case ('down') { API unreachable — is the backend running on 127.0.0.1:8080? }
+    @default { Checking API… }
+  }
+</div>

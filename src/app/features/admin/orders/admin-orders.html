@@ -1,0 +1,62 @@
+<header class="pg__head">
+  <div>
+    <h1>Orders</h1>
+    <p>{{ full() ? 'Every order customers place, newest first.' : 'Every placed order, newest first.' }} Open one to see its design, measurements and history.</p>
+  </div>
+</header>
+
+<div class="tools">
+  <div class="seg" role="group" aria-label="Whose orders">
+    @for (w of whose; track w.id) {
+      <button type="button" [class.is-on]="(assigned() ?? '') === w.id" [attr.aria-pressed]="(assigned() ?? '') === w.id" (click)="set({ assigned: w.id })">{{ w.label }}</button>
+    }
+  </div>
+  <label class="field tools__status">
+    <span class="sr">Step</span>
+    <select #st [value]="statusValue()" (change)="set({ status: st.value })">
+      <option value="">All steps</option>
+      @for (s of statuses(); track s) { <option [value]="s" [selected]="statusValue() === s">{{ label[s] }}</option> }
+    </select>
+  </label>
+  <label class="field tools__search">
+    <span class="sr">Search orders</span>
+    <input #box type="search" [placeholder]="full() ? 'Search by order number, name or email' : 'Search by order number'" maxlength="60" [value]="q() ?? ''" (input)="search(box.value)" />
+  </label>
+</div>
+
+@if (result(); as r) {
+  @if (r.items.length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Order</th>@if (full()) { <th>Customer</th> }<th>Garment</th><th>Step</th>@if (full()) { <th>Payment</th> }<th>With</th><th>Placed</th>@if (full()) { <th class="num">Total</th> }</tr>
+        </thead>
+        <tbody>
+          @for (o of r.items; track o.id) {
+            <tr>
+              <td><a class="no" [routerLink]="['/admin/orders', o.id]">{{ o.orderNumber }}</a></td>
+              @if (full()) { <td>{{ o.customerName }}<br /><span class="soft sm">{{ o.customerEmail }}</span></td> }
+              <td>{{ o.title }}</td>
+              <td><span class="pill" [attr.data-status]="o.status">{{ label[o.status] }}</span></td>
+              @if (full()) { <td><span class="pill" [attr.data-pay]="o.paymentStatus">{{ pay(o) }}</span></td> }
+              <td>@if (o.assigneeName) { {{ o.assigneeName }} } @else { <span class="soft">Nobody yet</span> }</td>
+              <td class="soft">{{ o.placedAt | date: 'd MMM y' }}</td>
+              @if (full()) { <td class="num">{{ money(o.total) }}</td> }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav class="pager" aria-label="Pages">
+      <span class="soft">{{ range() }}</span>
+      <button type="button" class="btn btn--plain btn--small" [disabled]="r.page === 0" (click)="set({ page: r.page - 1 })">Previous</button>
+      <button type="button" class="btn btn--plain btn--small" [disabled]="!hasNext()" (click)="set({ page: r.page + 1 })">Next</button>
+    </nav>
+  } @else {
+    <p class="empty card">No orders match. Try another step, or clear the search.</p>
+  }
+} @else if (failed()) {
+  <p class="empty card">The orders could not be loaded. Refresh the page to try again.</p>
+} @else {
+  <p class="empty card">Loading orders…</p>
+}

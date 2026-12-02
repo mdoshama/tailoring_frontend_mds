@@ -1,0 +1,295 @@
+<svg [attr.viewBox]="box()" role="img" [attr.aria-label]="label()">
+  <defs>
+    <pattern [attr.id]="uid + '-fabric'" patternUnits="userSpaceOnUse" [attr.width]="tile()" [attr.height]="tile()">
+      <rect [attr.width]="tile()" [attr.height]="tile()" [attr.fill]="cloth().base" />
+      @if (cloth().photo; as photo) {
+        <image [attr.href]="photo" [attr.width]="tile()" [attr.height]="tile()" preserveAspectRatio="xMidYMid slice" />
+      } @else {
+      @switch (cloth().pattern) {
+        @case ('twill') { <path d="M-1,6 L6,-1" [attr.stroke]="cloth().accent" stroke-width="1" /> }
+        @case ('pinstripe') { <path d="M10,0 V20" [attr.stroke]="cloth().accent" stroke-width="0.9" /> }
+        @case ('chalkstripe') { <path d="M14,0 V28" [attr.stroke]="cloth().accent" stroke-width="1.8" stroke-dasharray="1.6 0.8" opacity="0.55" /> }
+        @case ('herringbone') { <path d="M0,8 L8,0 M0,16 L8,8 M8,0 L16,8 M8,8 L16,16" [attr.stroke]="cloth().accent" stroke-width="1.1" fill="none" /> }
+        @case ('windowpane') { <path d="M18,0 V36 M0,18 H36" [attr.stroke]="cloth().accent" stroke-width="1.1" opacity="0.8" /> }
+        @case ('birdseye') { <circle cx="2.5" cy="2.5" r="0.8" [attr.fill]="cloth().accent" /> }
+        @case ('linen') { <path d="M0,2 H4 M2,0 V4" [attr.stroke]="cloth().accent" stroke-width="0.5" opacity="0.6" /> }
+        @case ('fleck') {
+          <path d="M-1,6 L6,-1 M12,19 L19,12" [attr.stroke]="cloth().accent" stroke-width="1" />
+          <circle cx="4" cy="16" r="0.9" fill="#c98b4a" /><circle cx="17" cy="3" r="0.8" fill="#e9dfc8" />
+          <circle cx="11" cy="22" r="0.9" fill="#7c2f2a" /><circle cx="22" cy="12" r="0.8" fill="#3f6d7a" />
+        }
+      }
+      }
+    </pattern>
+    <pattern [attr.id]="uid + '-ll'" [attr.href]="fabricRef" [attr.patternTransform]="geo().leftTurn" />
+    <pattern [attr.id]="uid + '-rl'" [attr.href]="fabricRef" [attr.patternTransform]="geo().rightTurn" />
+    <pattern [attr.id]="uid + '-lining'" patternUnits="userSpaceOnUse" [attr.width]="lining().photo ? 72 : 14" [attr.height]="lining().photo ? 72 : 14">
+      @if (lining().photo; as photo) {
+        <rect width="72" height="72" [attr.fill]="lining().base" />
+        <image [attr.href]="photo" width="72" height="72" preserveAspectRatio="xMidYMid slice" />
+      } @else {
+        <rect width="14" height="14" [attr.fill]="lining().base" />
+        @switch (lining().pattern) {
+          @case ('stripe') { <rect x="5" width="3" height="14" [attr.fill]="lining().accent" /> }
+          @case ('dot') { <circle cx="7" cy="7" r="1.8" [attr.fill]="lining().accent" /> }
+        }
+      }
+    </pattern>
+    <filter [attr.id]="uid + '-grain'" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" [attr.baseFrequency]="grainFreq()" numOctaves="2" seed="4" />
+      <feColorMatrix type="matrix" [attr.values]="grainMatrix()" />
+      <feComposite in2="SourceAlpha" operator="in" result="g" />
+      <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="g" /></feMerge>
+    </filter>
+    <filter [attr.id]="uid + '-blur'" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" /></filter>
+    <filter [attr.id]="uid + '-soft'" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" /></filter>
+    <linearGradient [attr.id]="uid + '-panel'" x1="0" x2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0.3" /><stop offset="0.3" stop-color="#000" stop-opacity="0" />
+      <stop offset="0.62" stop-color="#fff" stop-opacity="0.07" /><stop offset="1" stop-color="#000" stop-opacity="0.12" />
+    </linearGradient>
+    <linearGradient [attr.id]="uid + '-fall'" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.06" /><stop offset="0.45" stop-color="#000" stop-opacity="0" />
+      <stop offset="1" stop-color="#000" stop-opacity="0.2" />
+    </linearGradient>
+    <linearGradient [attr.id]="uid + '-arm'" x1="0" x2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0.32" /><stop offset="0.38" stop-color="#fff" stop-opacity="0.08" />
+      <stop offset="0.72" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity="0.3" />
+    </linearGradient>
+    <linearGradient [attr.id]="uid + '-rollL'" x1="1" x2="0" y1="0" y2="0.3">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.16" /><stop offset="0.35" stop-color="#fff" stop-opacity="0.02" />
+      <stop offset="1" stop-color="#000" stop-opacity="0.22" />
+    </linearGradient>
+    <linearGradient [attr.id]="uid + '-rollR'" x1="0" x2="1" y1="0" y2="0.3">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.16" /><stop offset="0.35" stop-color="#fff" stop-opacity="0.02" />
+      <stop offset="1" stop-color="#000" stop-opacity="0.22" />
+    </linearGradient>
+    <radialGradient [attr.id]="uid + '-chest'" cx="0.5" cy="0.28" r="0.5">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.1" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient [attr.id]="uid + '-profile'" x1="0" x2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0.18" /><stop offset="0.25" stop-color="#fff" stop-opacity="0.08" />
+      <stop offset="0.6" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity="0.32" />
+    </linearGradient>
+    <radialGradient [attr.id]="uid + '-shine'" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.45" /><stop offset="0.6" stop-color="#fff" stop-opacity="0" />
+      <stop offset="1" stop-color="#000" stop-opacity="0.25" />
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="300" [attr.cy]="geo().hem + 22" rx="150" ry="9" fill="#000" opacity="0.2" [attr.filter]="url('blur')" />
+
+  <!-- Nobody is in the jacket: the open neck shows the inside of the back. -->
+  @if (view() === 'front') {
+    <path [attr.d]="geo().neck.lining" [attr.fill]="url('lining')" />
+    <path [attr.d]="geo().neck.lining" fill="#000" opacity="0.32" />
+    <path [attr.d]="geo().neck.seam" stroke="#000" stroke-width="0.8" opacity="0.3" fill="none" />
+    <path [attr.d]="geo().neck.band" [attr.fill]="url('fabric')" [attr.stroke]="cloth().edge" stroke-width="0.8" />
+    <path [attr.d]="geo().neck.band" fill="#000" opacity="0.14" />
+    <path [attr.d]="geo().neck.roll" [attr.fill]="url('fabric')" [attr.stroke]="cloth().edge" stroke-width="0.8" />
+    <rect x="281" y="119" width="38" height="12" rx="2" fill="#151517" />
+  }
+
+  @if (view() === 'side') {
+    <path [attr.d]="geo().side.neck" [attr.fill]="url('lining')" />
+    <path [attr.d]="geo().side.neck" fill="#000" opacity="0.4" />
+  }
+
+  <g [attr.fill]="url('fabric')" [attr.stroke]="cloth().edge" stroke-width="1.1" stroke-linejoin="round" [attr.filter]="url('grain')">
+    @if (view() === 'front') {
+      <!-- Under panel (wearer's right) with its lapel -->
+      <path [attr.d]="geo().under" />
+      <path [attr.d]="geo().under" [attr.fill]="url('panel')" stroke="none" />
+      <path [attr.d]="geo().leftLapel.collar" />
+      <path [attr.d]="geo().leftLapel.lapel" fill="#000" stroke="none" opacity="0.4" transform="translate(-3 4)" [attr.filter]="url('blur')" />
+      <path [attr.d]="geo().leftLapel.lapel" [attr.fill]="url('ll')" />
+      <path [attr.d]="geo().leftLapel.lapel" [attr.fill]="url('rollL')" stroke="none" />
+      @if (cloth().satin) { <path [attr.d]="geo().leftLapel.lapel" fill="#fff" stroke="none" opacity="0.11" /> }
+      @else if (design().lapelStitch === 'yes') { <path [attr.d]="geo().leftLapel.lapel" fill="none" [attr.stroke]="thread()" stroke-width="0.6" stroke-dasharray="0.6 3" stroke-linecap="round" opacity="0.55" /> }
+
+      <!-- Top panel (wearer's left) casts a shadow on the panel below -->
+      <path [attr.d]="geo().top" fill="#000" stroke="none" opacity="0.45" transform="translate(-4 3)" [attr.filter]="url('blur')" />
+      <path [attr.d]="geo().top" />
+      <path [attr.d]="geo().top" [attr.fill]="url('fall')" stroke="none" />
+      <path [attr.d]="geo().under" [attr.fill]="url('fall')" stroke="none" opacity="0.6" />
+      <path [attr.d]="geo().under" [attr.fill]="url('chest')" stroke="none" />
+      <path [attr.d]="geo().top" [attr.fill]="url('chest')" stroke="none" />
+      <path [attr.d]="geo().rightLapel.collar" />
+      <path [attr.d]="geo().rightLapel.lapel" fill="#000" stroke="none" opacity="0.4" transform="translate(3 4)" [attr.filter]="url('blur')" />
+      <path [attr.d]="geo().rightLapel.lapel" [attr.fill]="url('rl')" />
+      <path [attr.d]="geo().rightLapel.lapel" [attr.fill]="url('rollR')" stroke="none" />
+      @if (cloth().satin) { <path [attr.d]="geo().rightLapel.lapel" fill="#fff" stroke="none" opacity="0.11" /> }
+      @else if (design().lapelStitch === 'yes') { <path [attr.d]="geo().rightLapel.lapel" fill="none" [attr.stroke]="thread()" stroke-width="0.6" stroke-dasharray="0.6 3" stroke-linecap="round" opacity="0.55" /> }
+      <path [attr.d]="geo().darts" fill="none" stroke-width="0.7" opacity="0.7" />
+
+      <!-- Pockets -->
+      @for (p of geo().hip; track $index) {
+        <g [attr.transform]="p.rotate">
+          @switch (design().pocket) {
+            @case ('flap') {
+              <path [attr.d]="p.flap" fill="#000" stroke="none" opacity="0.35" transform="translate(0 3)" [attr.filter]="url('soft')" />
+              <path [attr.d]="p.jet" /><path [attr.d]="p.flap" />
+            }
+            @case ('jetted') { <path [attr.d]="p.jet" /><path [attr.d]="p.jet" fill="#000" stroke="none" opacity="0.25" /> }
+            @case ('patch') {
+              <path [attr.d]="p.patch" fill="#000" stroke="none" opacity="0.3" transform="translate(0 3)" [attr.filter]="url('soft')" />
+              <path [attr.d]="p.patch" />@if (design().pocketStitch === 'yes') { <path [attr.d]="p.patchHem" fill="none" stroke-width="0.7" stroke-dasharray="2.5 2" /> }
+            }
+          }
+          @if (p.ticket) { <path [attr.d]="p.ticket" /> }
+        </g>
+      }
+      <!-- On a double-breasted front the breast pocket moves out, clear of the top button. -->
+      <g [attr.transform]="design().closure === 'db6' ? 'translate(12 0)' : null">
+        @switch (design().breast) {
+          @case ('welt') {
+            @if (geo().soft) { <path d="M358,253 Q386,251 412,241 L414,254 Q388,265 360,266 Z" /> }
+            @else { <path d="M358,251 L412,243 L414,256 L360,264 Z" /> }
+          }
+          @case ('patch') { <path d="M356,238 h58 v50 q0,14 -14,14 h-30 q-14,0 -14,-14 Z" /> }
+        }
+      </g>
+      <path [attr.d]="geo().lapelHole" fill="none" [attr.stroke]="thread()" stroke-width="2.2" stroke-linecap="round" />
+    }
+
+    @if (view() === 'back') {
+      <path [attr.d]="geo().backHalf" />
+      <path [attr.d]="geo().backHalf" transform="translate(600 0) scale(-1 1)" />
+      <path [attr.d]="geo().backHalf" [attr.fill]="url('panel')" stroke="none" />
+      <path [attr.d]="geo().backHalf" [attr.fill]="url('panel')" stroke="none" transform="translate(600 0) scale(-1 1)" />
+      <path [attr.d]="geo().backSeams" fill="none" stroke-width="0.8" />
+      <path [attr.d]="geo().neck.backCollar" />
+      <path [attr.d]="geo().neck.backCrease" fill="none" stroke-width="0.7" opacity="0.6" />
+      @switch (design().vents) {
+        @case ('centre') {
+          <path [attr.d]="geo().ventCentre" fill="none" stroke="#000" stroke-width="5" opacity="0.3" [attr.filter]="url('soft')" />
+          <path [attr.d]="geo().ventCentre" fill="none" stroke-width="1.6" />
+        }
+        @case ('side') {
+          <path [attr.d]="geo().ventSide" fill="none" stroke="#000" stroke-width="5" opacity="0.3" [attr.filter]="url('soft')" />
+          <path [attr.d]="geo().ventSide" fill="none" stroke-width="1.6" />
+        }
+      }
+    }
+
+
+    @if (view() === 'side') {
+      <path [attr.d]="geo().side.body" />
+      <path [attr.d]="geo().side.body" [attr.fill]="url('profile')" stroke="none" />
+      <path [attr.d]="geo().side.body" [attr.fill]="url('fall')" stroke="none" />
+      <path [attr.d]="geo().side.lapel" fill="#000" stroke="none" opacity="0.3" transform="translate(3 3)" [attr.filter]="url('soft')" />
+      <path [attr.d]="geo().side.lapel" [attr.fill]="url('ll')" />
+      <path [attr.d]="geo().side.lapel" [attr.fill]="url('rollL')" stroke="none" />
+      @if (cloth().satin) { <path [attr.d]="geo().side.lapel" fill="#fff" stroke="none" opacity="0.12" /> }
+      @if (geo().side.collar) { <path [attr.d]="geo().side.collar" /> }
+      @if (geo().side.breast) { <path [attr.d]="geo().side.breast" /> }
+      @switch (design().pocket) {
+        @case ('flap') {
+          <path [attr.d]="geo().side.pocket.flap" fill="#000" stroke="none" opacity="0.3" transform="translate(0 2)" [attr.filter]="url('soft')" />
+          <path [attr.d]="geo().side.pocket.jet" /><path [attr.d]="geo().side.pocket.flap" />
+        }
+        @case ('jetted') { <path [attr.d]="geo().side.pocket.jet" /><path [attr.d]="geo().side.pocket.jet" fill="#000" stroke="none" opacity="0.25" /> }
+        @case ('patch') {
+          <path [attr.d]="geo().side.pocket.patch" fill="#000" stroke="none" opacity="0.28" transform="translate(0 2)" [attr.filter]="url('soft')" />
+          <path [attr.d]="geo().side.pocket.patch" />
+        }
+      }
+      @if (geo().side.pocket.ticket) { <path [attr.d]="geo().side.pocket.ticket" /> }
+      @if (geo().side.vent) {
+        <path [attr.d]="geo().side.vent" fill="none" stroke="#000" stroke-width="4" opacity="0.3" [attr.filter]="url('soft')" />
+        <path [attr.d]="geo().side.vent" fill="none" stroke-width="1.4" />
+      }
+      <path [attr.d]="geo().side.sleeve" fill="#000" stroke="none" opacity="0.35" transform="translate(6 2)" [attr.filter]="url('blur')" />
+      <path [attr.d]="geo().side.sleeve" />
+      <path [attr.d]="geo().side.sleeve" [attr.fill]="url('arm')" stroke="none" />
+      <path [attr.d]="geo().side.sleeveSeam" fill="none" stroke-width="0.8" opacity="0.7" />
+      <path d="M272,330 q30,10 64,2" fill="none" stroke="#000" stroke-width="7" opacity="0.08" [attr.filter]="url('blur')" />
+    }
+    @if (view() === 'front' || view() === 'back') {
+      <!-- Sleeves, set over the body, with elbow creases -->
+      @for (side of sides; track $index) {
+        <g [attr.transform]="side">
+          <path [attr.d]="geo().sleeve" fill="#000" stroke="none" opacity="0.4" transform="translate(5 2)" [attr.filter]="url('blur')" />
+          <path [attr.d]="geo().sleeve" />
+          <path [attr.d]="geo().sleeve" [attr.fill]="url('arm')" stroke="none" />
+          <path [attr.d]="geo().crease" fill="none" stroke="#000" stroke-width="7" opacity="0.09" [attr.filter]="url('blur')" />
+          @if (geo().soft) { <path d="M158,150 l-5,9 M164,154 l-4,9 M170,158 l-3,8" fill="none" stroke-width="0.7" opacity="0.6" /> }
+        </g>
+      }
+      @if (view() === 'front') {
+        <!-- Surgeon's cuffs: a vent and cut buttonholes. False buttonholes: stitched, on a closed cuff. Standard: buttons only. -->
+        @if (geo().cuffVent) { <path [attr.d]="geo().cuffVent" fill="none" stroke-width="1.2" /> }
+        @if (design().cuff !== 'standard') {
+          @for (h of geo().keyholes; track $index) {
+            <g [attr.stroke]="design().cuffStitch === 'yes' ? thread() : cloth().edge" [attr.fill]="design().cuffStitch === 'yes' ? thread() : cloth().edge">
+              <path [attr.d]="'M' + h.x + ',' + h.y + ' h' + h.dir * h.length" fill="none" stroke-width="2.4" />
+              <circle [attr.cx]="h.x" [attr.cy]="h.y" r="2" stroke="none" />
+              @if (h.open) { <circle [attr.cx]="h.x" [attr.cy]="h.y" r="0.9" fill="#000" stroke="none" /> }
+            </g>
+          }
+        }
+      }
+    }
+
+    @if (view() === 'inside') {
+      <!-- The jacket opened flat: left front, back, right front. Each front has a cloth facing and chest band over piped lining. -->
+      @for (side of sides; track $index) { <path [attr.d]="geo().inside.armhole" [attr.transform]="side" fill="#0006" /> }
+      <path [attr.d]="geo().inside.back" [attr.fill]="url('lining')" />
+      <path [attr.d]="geo().inside.hemBack" />
+      @for (side of sides; track $index) {
+        <g [attr.transform]="side">
+          <path [attr.d]="geo().inside.front" [attr.fill]="url('lining')" />
+          <path [attr.d]="geo().inside.hemFront" />
+          <path [attr.d]="geo().inside.cloth" />
+          <path [attr.d]="geo().inside.piping" fill="none" [attr.stroke]="piping()" stroke-width="2.4" />
+          <path [attr.d]="geo().inside.breastPocket" [attr.fill]="piping()" stroke="#00000055" stroke-width="0.5" />
+        </g>
+      }
+      <path [attr.d]="geo().inside.penPocket + ' ' + geo().inside.lowerPocket" [attr.fill]="piping()" stroke="#00000055" stroke-width="0.5" />
+      <path [attr.d]="geo().inside.pocketTab" [attr.fill]="url('lining')" stroke-width="0.6" />
+      @for (h of geo().inside.buttonholes; track $index) {
+        <path [attr.d]="'M' + h.x + ',' + h.y + ' h' + h.dir * h.length" fill="none" [attr.stroke]="thread()" stroke-width="2.2" stroke-linecap="round" />
+      }
+      <path [attr.d]="geo().inside.neckFacing" />
+      <path [attr.d]="geo().inside.collar" />
+      <path [attr.d]="geo().inside.hanger" fill="none" [attr.stroke]="piping()" stroke-width="1.5" />
+      <path [attr.d]="geo().inside.seams + ' ' + geo().inside.ease" fill="none" stroke="#000" stroke-width="0.8" opacity="0.3" />
+      @if (geo().inside.vent) { <path [attr.d]="geo().inside.vent" fill="none" stroke="#000" stroke-width="1.6" opacity="0.4" /> }
+    }
+  </g>
+
+  @if (view() === 'front') {
+    @for (b of geo().buttons; track $index) {
+      <g [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'">
+        <circle [attr.r]="b.r + 0.8" cy="1.6" fill="#000" opacity="0.35" [attr.filter]="url('soft')" />
+        <circle [attr.r]="b.r" [attr.fill]="button().base ?? button().swatch" [attr.stroke]="button().rim" stroke-width="0.9" />
+        <circle [attr.r]="b.r" [attr.fill]="url('shine')" />
+        <circle [attr.r]="b.r * 0.66" fill="none" [attr.stroke]="button().rim" stroke-width="0.5" opacity="0.7" />
+        @if (b.r > 5) {
+          <path d="M-1.8,-1.8 h0.01 M1.8,-1.8 h0.01 M-1.8,1.8 h0.01 M1.8,1.8 h0.01" [attr.stroke]="button().rim" stroke-width="1.5" stroke-linecap="round" />
+        }
+      </g>
+    }
+  }
+  @if (view() === 'side') {
+    @for (b of geo().side.buttons; track $index) {
+      <g [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'">
+        <circle [attr.r]="b.r + 0.6" cy="1.4" fill="#000" opacity="0.35" [attr.filter]="url('soft')" />
+        <ellipse [attr.rx]="b.r * 0.7" [attr.ry]="b.r" [attr.fill]="button().base ?? button().swatch" [attr.stroke]="button().rim" stroke-width="0.8" />
+        <ellipse [attr.rx]="b.r * 0.7" [attr.ry]="b.r" [attr.fill]="url('shine')" />
+      </g>
+    }
+    @if (geo().side.cuffVent) { <path [attr.d]="geo().side.cuffVent" fill="none" [attr.stroke]="cloth().edge" stroke-width="1.2" /> }
+    @if (design().cuff !== 'standard') {
+      <path [attr.d]="geo().side.holes" fill="none" [attr.stroke]="design().cuffStitch === 'yes' ? thread() : cloth().edge" stroke-width="1.3" stroke-linecap="round" />
+    }
+  }
+  @if (view() === 'inside') {
+    @let tag = geo().inside.label;
+    @let mono = geo().inside.monogram;
+    <rect [attr.x]="tag.x" [attr.y]="tag.y" [attr.width]="tag.w" [attr.height]="tag.h" rx="2" fill="#111" />
+    <text [attr.x]="tag.x + tag.w / 2" [attr.y]="tag.y + tag.h * 0.64" text-anchor="middle" font-size="4.8" letter-spacing="0.7" fill="#f5f5f7" font-family="-apple-system, Arial, sans-serif">MDs BESPOKE</text>
+    @if (monoText()) {
+      <text [attr.x]="mono.x" [attr.y]="mono.y" text-anchor="middle" [attr.font-size]="monoText().length > 6 ? 7 : 11" [attr.fill]="monoColour()" [attr.font-family]="monoFont()" [attr.font-style]="monoStyle()">{{ monoText() }}</text>
+    }
+  }
+</svg>

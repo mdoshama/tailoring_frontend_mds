@@ -1,1 +1,13 @@
-<router-outlet />
+@if (isAdmin()) {
+  <router-outlet />
+} @else {
+  <a class="skip-link" href="#main">Skip to content</a>
+  <app-site-header />
+  <main id="main">
+    <router-outlet />
+  </main>
+  <app-site-footer />
+  @if (showDevStatus) {
+    <app-dev-status />
+  }
+}

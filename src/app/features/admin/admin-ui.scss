@@ -1,0 +1,69 @@
+// Shared look for the staff pages: page heading, cards, tables, pills, buttons and fields.
+:host { display: block; --ink: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea; --gold: #a88a5a; }
+
+.pg__head {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px;
+  h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+  p { margin: 6px 0 0; max-width: 64ch; color: var(--muted); font-size: 15px; }
+}
+.pg__crumb { margin: 0 0 8px !important; font-size: 13px !important; a { color: var(--muted); } }
+
+.card { padding: 20px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 4%); }
+.card__title { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.card__sub { margin: 18px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+.pill {
+  display: inline-block; padding: 3px 10px; border-radius: 999px; background: #f0f0f3; color: var(--ink); font-size: 12px; font-weight: 500; white-space: nowrap;
+  &[data-status='PENDING_PAYMENT'] { background: #f0f0f3; color: #6e6e73; }
+  &[data-status='SUBMITTED'] { background: #fff3d6; color: #7a5200; }
+  &[data-pay='PAID'] { background: #dff3e6; color: #1c6b36; }
+  &[data-pay='UNPAID'] { background: #fff3d6; color: #7a5200; }
+  &[data-pay='REFUNDED'] { background: #f6e4e3; color: #8c1d18; }
+  &[data-status='CONFIRMED'] { background: #e3effd; color: #0b4a8f; }
+  &[data-status='IN_PRODUCTION'] { background: #ece7fb; color: #4a2d9c; }
+  &[data-status='READY'] { background: #dff3e6; color: #1c6b36; }
+  &[data-status='DELIVERED'] { background: #eeeeef; color: #48484a; }
+  &[data-status='CANCELLED'] { background: #f6e4e3; color: #8c1d18; }
+  &[data-role='ADMIN'] { background: #1d1d1f; color: #fff; }
+  &[data-role='TAILOR'] { background: #ece5d8; color: #6b5527; }
+  &[data-off] { background: #f6e4e3; color: #8c1d18; }
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border: 1px solid var(--ink); border-radius: 10px;
+  background: var(--ink); color: #fff; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; transition: opacity 0.15s, background 0.15s;
+  &:hover { text-decoration: none; background: #000; }
+  &:disabled { opacity: 0.45; cursor: default; }
+}
+.btn--plain { background: #fff; color: var(--ink); border-color: #d2d2d7; &:hover { background: #f7f7f9; } }
+.btn--danger { background: #fff; color: #8c1d18; border-color: #e0b4b1; &:hover { background: #fdf4f3; } }
+.btn--small { min-height: 32px; padding: 0 12px; font-size: 13px; }
+
+.field {
+  display: grid; gap: 6px; font-size: 13px; color: var(--muted);
+  input, select, textarea {
+    width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid #d2d2d7; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 14px;
+    &:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+  }
+  textarea { padding: 10px 12px; resize: vertical; }
+}
+.msg { margin: 10px 0 0; font-size: 14px; }
+.msg--error { color: #b3261e; }
+.msg--ok { color: #1c6b36; }
+.empty { padding: 36px 12px; color: var(--muted); text-align: center; }
+
+.table-wrap { overflow-x: auto; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 4%); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+td { padding: 14px 16px; border-bottom: 1px solid #f0f0f3; vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.soft { color: var(--muted); }
+
+.dl {
+  margin: 0; font-size: 14px;
+  div { display: grid; grid-template-columns: minmax(120px, 40%) minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid #f0f0f3; }
+  div:last-child { border-bottom: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+}

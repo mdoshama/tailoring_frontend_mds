@@ -1,13 +1,16 @@
-/* Global base styles. Design tokens follow the Apple-style direction in the project blueprint. */
+/* Global styles: design tokens, base elements, buttons and cloth placeholders. */
 :root {
   --color-bg: #ffffff;
   --color-bg-alt: #f5f5f7;
   --color-bg-dark: #000000;
   --color-text: #1d1d1f;
   --color-text-muted: #6e6e73;
+  --color-accent: #0071e3;
+  --color-accent-hover: #0077ed;
+  --color-link: #0066cc;
+  --color-link-dark: #2997ff;
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  --radius-card: 24px;
-  --nav-height: 48px;
+  --content-width: 1024px;
 }
 
 *,
@@ -23,15 +26,160 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.01em;
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
+a {
+  color: var(--color-link);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 img {
   max-width: 100%;
   display: block;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+body:has(.nav--open) {
+  overflow: hidden;
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 1000;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+/* ---------- Buttons (Apple-style pills) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 980px;
+  border: 1px solid transparent;
+  font-size: 17px;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.btn--small {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.btn--large {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 19px;
+}
+
+.btn--primary {
+  background: var(--color-accent);
+  color: #ffffff;
+
+  &:hover {
+    background: var(--color-accent-hover);
+  }
+}
+
+.btn--secondary {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+
+  &:hover {
+    background: var(--color-accent);
+    color: #ffffff;
+  }
+}
+
+/* ---------- Cloth textures: stand-ins until real photography is ready ---------- */
+.cloth--charcoal-pinstripe {
+  background-color: #2b2d31;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.2) 0 1px, transparent 1px 22px);
+}
+
+.cloth--blue-shirting {
+  background-color: #dfe8f3;
+  background-image: repeating-linear-gradient(90deg, rgba(40, 70, 120, 0.18) 0 2px, transparent 2px 9px);
+}
+
+.cloth--navy-herringbone {
+  background-color: #1f2a44;
+  background-image:
+    repeating-linear-gradient(60deg, rgba(255, 255, 255, 0.07) 0 3px, transparent 3px 12px),
+    repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.05) 0 3px, transparent 3px 12px);
+}
+
+.cloth--grey-flannel {
+  background-color: #8d8f93;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 4px);
+}
+
+.cloth--brown-check {
+  background-color: #6b5440;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 18px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 18px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 6px, transparent 6px 36px);
+}
+
+.cloth--brown-tweed {
+  background-color: #7a6e55;
+  background-image:
+    repeating-linear-gradient(30deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-30deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 7px);
+}
+
+/* ---------- Scroll reveal (see shared/reveal) ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -42,4 +190,72 @@ img {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Document pages (FAQ, contact, legal) ---------- */
+.page-hero {
+  padding: 72px 22px 40px;
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 5vw, 56px);
+    line-height: 1.07;
+    font-weight: 600;
+  }
+
+  p {
+    max-width: 640px;
+    margin: 12px auto 0;
+    font-size: 21px;
+    line-height: 1.38;
+    color: var(--color-text-muted);
+  }
+}
+
+.prose {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 22px 96px;
+  font-size: 17px;
+  line-height: 1.6;
+
+  h2 {
+    margin: 48px 0 12px;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 600;
+    scroll-margin-top: 64px;
+  }
+
+  h3 {
+    margin: 28px 0 8px;
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  p,
+  ul {
+    margin: 0 0 14px;
+  }
+
+  ul {
+    padding-left: 22px;
+  }
+
+  li + li {
+    margin-top: 6px;
+  }
+}
+
+.prose__meta {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.prose__note {
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--color-bg-alt);
+  font-size: 15px;
 }

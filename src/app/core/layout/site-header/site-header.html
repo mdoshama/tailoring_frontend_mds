@@ -1,0 +1,45 @@
+<header class="nav" [class.nav--open]="menuOpen()">
+  <nav class="nav__inner" aria-label="Main">
+    <a class="nav__brand" routerLink="/" (click)="closeMenu()">MDs</a>
+
+    <ul class="nav__links" id="nav-links">
+      @for (link of links; track link.path) {
+        <li>
+          <a class="nav__link" [routerLink]="link.path" (click)="closeMenu()">{{ link.label }}</a>
+        </li>
+      }
+    </ul>
+
+    <div class="nav__actions">
+      <a class="nav__icon" routerLink="/search" aria-label="Search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      </a>
+      <a class="nav__icon" [routerLink]="customer.signedIn() ? '/account' : '/sign-in'" [attr.aria-label]="customer.signedIn() ? 'My account' : 'Sign in'" (click)="closeMenu()">
+        @if (customer.signedIn()) {
+          <span class="nav__badge" aria-hidden="true">{{ customer.initials() }}</span>
+        } @else {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" /></svg>
+        }
+      </a>
+      <a class="nav__icon" routerLink="/bag" aria-label="Bag">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+      </a>
+      <button
+        class="nav__icon nav__menu-btn"
+        type="button"
+        aria-controls="nav-links"
+        [attr.aria-expanded]="menuOpen()"
+        [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+        (click)="toggleMenu()"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          @if (menuOpen()) {
+            <path d="M6 6l12 12M18 6L6 18" />
+          } @else {
+            <path d="M4 9h16M4 15h16" />
+          }
+        </svg>
+      </button>
+    </div>
+  </nav>
+</header>

@@ -1,0 +1,167 @@
+@if (order(); as o) {
+  @let desk = o.desk;
+  <header class="pg__head">
+    <div>
+      <p class="pg__crumb"><a routerLink="/admin/orders">‹ Orders</a></p>
+      <h1>{{ o.orderNumber }} <span class="pill" [attr.data-status]="o.status">{{ label[o.status] }}</span></h1>
+      <p>Placed {{ o.placedAt | date: 'd MMMM y, HH:mm' }}@if (o.contact) { · {{ o.contact.name }} }</p>
+    </div>
+    <div class="head__right">
+      @if (o.total !== null) { <span class="head__total">{{ money(o.total) }}</span> }
+      <div class="head__tools noprint">
+        <button type="button" class="btn btn--plain btn--small" (click)="print()">Print</button>
+        <button type="button" class="btn btn--small" [disabled]="makingPdf()" (click)="downloadPdf()">{{ makingPdf() ? 'Making PDF…' : 'Download job sheet (PDF)' }}</button>
+      </div>
+    </div>
+  </header>
+
+  @if (error()) { <p class="msg msg--error noprint" role="alert">{{ error() }}</p> }
+
+  <div class="grid">
+    <div class="main">
+      @for (item of o.items; track $index) {
+        <section class="card">
+          <h2 class="card__title">{{ item.title }}</h2>
+          <app-order-picture [item]="item" />
+          <dl class="dl">
+            @for (opt of item.options; track opt.key) { <div><dt>{{ opt.name }}</dt><dd>{{ opt.label }}</dd></div> }
+          </dl>
+
+          <h3 class="card__sub">Measurements</h3>
+          @if (item.measurementMode === 'FITTING') {
+            <p class="soft">To be taken at a fitting. {{ o.contact ? 'Contact the customer to arrange it.' : 'An admin arranges it with the customer; do not cut until the measurements are on the order.' }}</p>
+          } @else {
+            <dl class="dl">
+              @for (m of item.measurements; track m.code) { <div><dt>{{ m.name }}</dt><dd>{{ length(m.valueCm) }}</dd></div> }
+            </dl>
+            <p class="soft sm">Entered by the customer in {{ item.measurementUnit === 'IN' ? 'inches' : 'centimetres' }}.</p>
+          }
+
+          @if (o.payment) {
+            <h3 class="card__sub">Bill</h3>
+            <dl class="dl dl--bill">
+              @for (l of item.priceLines; track $index) { <div><dt>{{ l.label }}</dt><dd>{{ l.amount > 0 ? money(l.amount) : 'Included' }}</dd></div> }
+              <div class="sum"><dt>Subtotal</dt><dd>{{ money(item.total) }}</dd></div>
+            </dl>
+          } @else if (o.note) {
+            <h3 class="card__sub">Customer's note</h3>
+            <p>{{ o.note }}</p>
+          }
+        </section>
+      }
+    </div>
+
+    <div class="aside">
+      @if (desk) {
+        <section class="card noprint">
+          <h2 class="card__title">Next step</h2>
+          <label class="field">
+            <span>Workshop note (optional; customers never see notes)</span>
+            <textarea #n rows="3" maxlength="1000" [value]="note()" (input)="note.set(n.value)"></textarea>
+          </label>
+          <div class="actions">
+            @for (s of desk.nextStatuses; track s) {
+              @if (s === 'CANCELLED') {
+                <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="move(s)">{{ confirmCancel() ? 'Yes, cancel this order' : action[s] }}</button>
+                @if (confirmCancel()) { <button type="button" class="btn btn--plain" (click)="confirmCancel.set(false)">Keep it</button> }
+              } @else {
+                <button type="button" class="btn" [disabled]="busy()" (click)="move(s)">{{ action[s] }}</button>
+              }
+            }
+            <button type="button" class="btn btn--plain" [disabled]="busy() || !note().trim()" (click)="addNote()">Save note only</button>
+          </div>
+          @if (o.status === 'PENDING_PAYMENT') { <p class="soft sm">Waiting for the customer to finish checkout. It moves to you by itself once they place it.</p> }
+          @if (o.status === 'SUBMITTED' && (!o.payment || o.payment.status === 'UNPAID')) { <p class="soft sm">Until you confirm it, the customer may still change or cancel this order.</p> }
+          @if (!desk.nextStatuses.length) { <p class="soft sm">This order is finished; its step can no longer change.</p> }
+        </section>
+
+        <section class="card">
+          <h2 class="card__title">Who has it</h2>
+          <p class="who">{{ desk.assignee?.name ?? 'Nobody yet' }}</p>
+          @if (desk.mayAssignOthers) {
+            <label class="field noprint">
+              <span>Give this order to</span>
+              <select #who [value]="desk.assignee?.id ?? ''" [disabled]="busy()" (change)="assign(who.value)">
+                <option value="">Nobody</option>
+                @for (t of team(); track t.id) { <option [value]="t.id" [selected]="t.id === desk.assignee?.id">{{ t.name }}</option> }
+              </select>
+            </label>
+          } @else if (desk.mayTake) {
+            <button type="button" class="btn btn--plain noprint" [disabled]="busy()" (click)="take()">Take this order</button>
+          }
+        </section>
+      }
+
+      @if (o.payment; as pay) {
+        <section class="card">
+          <h2 class="card__title">Payment <span class="pill" [attr.data-pay]="pay.status">{{ payLabel(o) }}</span></h2>
+          <dl class="dl dl--bill">
+            <div><dt>Subtotal</dt><dd>{{ money(pay.subtotal) }}</dd></div>
+            @if (pay.discount > 0) { <div><dt>Discount</dt><dd>− {{ money(pay.discount) }}</dd></div> }
+            <div><dt>Delivery</dt><dd>{{ pay.shipping > 0 ? money(pay.shipping) : 'Free' }}</dd></div>
+            <div><dt>Sales tax</dt><dd>{{ pay.method === 'CARD' ? money(pay.tax) : 'Not charged online' }}</dd></div>
+            <div class="sum"><dt>{{ pay.status === 'UNPAID' ? (pay.method === 'CASH' ? 'Cash to collect' : 'Total') : 'Total received' }}</dt><dd>{{ money(pay.total) }}</dd></div>
+          </dl>
+          @if (pay.paidAt) { <p class="soft sm">Paid {{ pay.paidAt | date: 'd MMM y, HH:mm' }}{{ pay.method === 'CARD' ? ' through Stripe' : ' in cash' }}.@if (pay.stripePaymentIntent) { Reference {{ pay.stripePaymentIntent }}.}</p> }
+          @if (o.status === 'PENDING_PAYMENT') { <p class="soft sm">The customer has saved this design but has not placed the order. Do not start work.</p> }
+          @else if (pay.status === 'UNPAID' && pay.method === 'CASH') { <p class="soft sm">The customer pays in cash when the garment is delivered.</p> }
+          @else if (pay.status === 'UNPAID') { <p class="soft sm">No payment has been taken for this order.</p> }
+          @if (pay.cashReceivable) {
+            <div class="actions noprint">
+              <button type="button" class="btn" [disabled]="busy()" (click)="cashReceived()">{{ confirmCash() ? 'Yes, ' + money(pay.total) + ' was received in cash' : 'Mark cash received' }}</button>
+              @if (confirmCash()) { <button type="button" class="btn btn--plain" (click)="confirmCash.set(false)">Not yet</button> }
+            </div>
+          }
+          @if (pay.refundable) {
+            <div class="actions noprint">
+              <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="refund()">{{ confirmRefund() ? 'Yes, refund ' + money(pay.total) + ' to the customer' : 'Refund payment' }}</button>
+              @if (confirmRefund()) { <button type="button" class="btn btn--plain" (click)="confirmRefund.set(false)">Keep the payment</button> }
+            </div>
+            @if (confirmRefund()) { <p class="soft sm">The full amount goes back to the customer's card. This cannot be undone. The order's step does not change: cancel it separately if needed.</p> }
+          }
+        </section>
+      }
+
+      @if (o.contact; as c) {
+        <section class="card">
+          <h2 class="card__title">Customer</h2>
+          <p>
+            {{ c.name }}<br />
+            <a [href]="'mailto:' + c.email">{{ c.email }}</a><br />
+            @if (c.phone) { <a [href]="'tel:' + c.phone">{{ c.phone }}</a> }
+          </p>
+          <h3 class="card__sub">Deliver to</h3>
+          @if (c.line1) {
+            <p>
+              {{ c.line1 }}@if (c.line2) {, {{ c.line2 }}}<br />
+              {{ c.city }}, {{ c.region }} {{ c.postalCode }}, {{ c.country }}
+            </p>
+          } @else { <p class="soft">Given by the customer when they place the order.</p> }
+          @if (o.note) {
+            <h3 class="card__sub">Customer's note</h3>
+            <p>{{ o.note }}</p>
+          }
+        </section>
+      }
+
+      @if (desk) {
+        <section class="card">
+          <h2 class="card__title">History</h2>
+          <ol class="log">
+            @for (e of desk.events.slice().reverse(); track $index) {
+              <li [class.log--note]="e.kind === 'NOTE'">
+                <p class="log__what">{{ describe(e) }}</p>
+                @if (e.message && e.kind !== 'ASSIGNED') { <p class="log__msg">{{ e.message }}</p> }
+                <p class="log__who">{{ e.actorName }}{{ e.byStaff || e.actorName === 'Customer' ? '' : ' (customer)' }} · {{ e.at | date: 'd MMM y, HH:mm' }}</p>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  </div>
+} @else if (missing()) {
+  <p class="empty card">That order could not be found. <a routerLink="/admin/orders">Back to orders</a></p>
+} @else {
+  <p class="empty card">Loading the order…</p>
+}

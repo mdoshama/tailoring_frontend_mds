@@ -1,0 +1,12 @@
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.banner { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: #fff; }
+.add { margin-bottom: 16px; }
+.add__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.add__says { margin: 14px 0 0; font-size: 13px; }
+.add__actions { display: flex; gap: 8px; margin-top: 16px; }
+.sm { font-size: 12.5px; }
+td .field select { min-width: 120px; }
+.row__actions { text-align: right; white-space: nowrap; .btn + .btn { margin-left: 6px; } }
+.reset td { background: #fafafb; }
+.reset form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; .field { flex: 1 1 280px; max-width: 420px; } }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; p { margin: 0; font-size: 14px; line-height: 1.5; } }

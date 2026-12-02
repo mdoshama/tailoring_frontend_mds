@@ -46,3 +46,8 @@ Thumbs.db
 # Secrets
 .env
 .env.*
+
+# Scratch files that must never be pushed
+*.tgz
+*.patch
+/_to_delete/

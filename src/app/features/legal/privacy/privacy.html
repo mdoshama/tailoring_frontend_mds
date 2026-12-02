@@ -1,0 +1,86 @@
+<header class="page-hero">
+  <h1>Privacy Policy</h1>
+  <p>What we collect, why, and the choices you have.</p>
+</header>
+
+<article class="prose">
+  <p class="prose__meta">Last updated: {{ site.policy.lastUpdated }}</p>
+
+  <p>
+    This policy explains how {{ site.brandName }} ("we", "us"), of {{ address }},
+    handles your personal information. We follow the Constitution of Nepal, the Individual Privacy Act 2075 and its
+    Regulation 2077, and the Electronic Transactions Act 2063. We collect personal information only with your
+    knowledge and consent, and use it only for the purpose we collected it for.
+  </p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><strong>Contact and account details:</strong> name, email, phone number, delivery address, password (stored only as a secure hash).</li>
+    <li><strong>Measurements and fit information:</strong> body measurements, fit preferences and any photos you choose to send for fit review.</li>
+    <li><strong>Orders and bookings:</strong> garments, cloths and options chosen, appointments, and messages with our tailor.</li>
+    <li><strong>Payment information:</strong> handled by our payment provider. We do not see or store your full card or wallet details.</li>
+    <li><strong>Technical information:</strong> basic server logs (such as IP address, browser type and time of request) kept to keep the site secure and working.</li>
+  </ul>
+
+  <h2>Why we use it</h2>
+  <ul>
+    <li>To make, deliver and alter your garments, and to manage fittings and appointments.</li>
+    <li>To contact you about your order, including by email, phone or WhatsApp.</li>
+    <li>To take payment, prevent fraud and keep the site secure.</li>
+    <li>To meet legal, tax and accounting obligations.</li>
+    <li>To send news and offers, <strong>only if you have opted in</strong>. You can unsubscribe at any time.</li>
+  </ul>
+
+  <h2>Who we share it with</h2>
+  <p>We never sell your personal information. We share it only with:</p>
+  <ul>
+    <li>Payment providers, to process payments.</li>
+    <li>Delivery companies, to deliver your order.</li>
+    <li>Service providers who host our website, store images and send messages for us, under contracts that protect your information.</li>
+    <li>Authorities, when the law requires it.</li>
+  </ul>
+  <p>Some of these providers may store data outside Nepal. When they do, we choose providers with strong security and data-protection commitments.</p>
+
+  <h2>How long we keep it</h2>
+  <p>
+    We keep your account and measurements while your account is open, so you can reorder easily. Order and payment
+    records are kept as long as tax and accounting law requires. Photos sent for fit review are deleted once your
+    order is complete, unless you ask us to keep them. Server logs are kept for a short period for security.
+  </p>
+
+  <h2>How we protect it</h2>
+  <p>
+    All connections to our site are encrypted (HTTPS). Passwords are stored only as secure hashes. Access to customer
+    data is limited to staff who need it to make your order. No system is perfectly secure, but we take care to
+    protect your information and will tell you if a breach affects you.
+  </p>
+
+  <h2>Your rights</h2>
+  <p>You can ask us to:</p>
+  <ul>
+    <li>Show you the personal information we hold about you.</li>
+    <li>Correct anything that is wrong or out of date.</li>
+    <li>Delete your information, unless we must keep it by law.</li>
+    <li>Withdraw your consent, including to marketing, at any time.</li>
+  </ul>
+  <p>Contact our grievance officer (below) to make a request. We will reply as quickly as we can.</p>
+
+  <h2>Customers outside Nepal</h2>
+  <p>If you order from another country, you may have extra rights under your local law. We will honour requests made under those laws where they apply.</p>
+
+  <h2>Children</h2>
+  <p>Our site is not intended for children under 16. Orders for children must be placed by a parent or guardian.</p>
+
+  <h2>Cookies</h2>
+  <p>We use only the cookies needed to run the site. See our <a routerLink="/cookies">Cookie Policy</a>.</p>
+
+  <h2>Contact</h2>
+  <p>
+    Grievance officer: {{ site.grievanceOfficer.name }},
+    <a [href]="'mailto:' + site.grievanceOfficer.email">{{ site.grievanceOfficer.email }}</a><br />
+    {{ site.brandName }}, {{ address }}
+  </p>
+
+  <h2>Changes to this policy</h2>
+  <p>If we change this policy, we will update the date above and, for significant changes, tell you by email or on the site.</p>
+</article>

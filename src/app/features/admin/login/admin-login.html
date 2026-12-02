@@ -1,0 +1,15 @@
+<main class="login">
+  <form class="login__card" (submit)="submit($event, email.value, password.value)" novalidate>
+    <p class="login__brand">MDs Bespoke Tailor</p>
+    <h1 class="login__title">Staff sign in</h1>
+    <label for="admin-email">Email</label>
+    <input #email id="admin-email" type="email" name="email" autocomplete="username" maxlength="254" required />
+    <label for="admin-password">Password</label>
+    <input #password id="admin-password" type="password" name="password" autocomplete="current-password" maxlength="128" required />
+    @if (error()) {
+      <p class="login__error" role="alert">{{ error() }}</p>
+    }
+    <button class="btn btn--primary" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+    <p class="login__note">This area is for staff only.</p>
+  </form>
+</main>

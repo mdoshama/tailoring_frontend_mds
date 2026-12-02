@@ -1,0 +1,90 @@
+<header class="pg__head">
+  <div>
+    <h1>Team</h1>
+    <p>Everyone who can sign in to the staff area. Switching an account off, or changing its role, takes effect on that person's next click.</p>
+  </div>
+  @if (!adding()) { <button type="button" class="btn" (click)="adding.set(true)">Add a team member</button> }
+</header>
+
+@if (notice()) { <p class="msg msg--ok banner" role="status">{{ notice() }}</p> }
+@if (error()) { <p class="msg msg--error banner" role="alert">{{ error() }}</p> }
+
+@if (adding()) {
+  <form class="card add" (submit)="add($event, nm.value, em.value, pw.value)" novalidate>
+    <h2 class="card__title">New team member</h2>
+    <div class="add__grid">
+      <label class="field">Full name <input #nm type="text" name="name" maxlength="80" autocomplete="off" /></label>
+      <label class="field">Work email <input #em type="email" name="email" maxlength="254" autocomplete="off" /></label>
+      <label class="field">Role
+        <select #rl [value]="newRole()" (change)="newRole.set($any(rl.value))">
+          @for (r of roles; track r) { <option [value]="r">{{ roleLabel[r] }}</option> }
+        </select>
+      </label>
+      <label class="field">First password (at least 12 characters)
+        <input #pw type="password" name="new-password" maxlength="128" autocomplete="new-password" />
+      </label>
+    </div>
+    <p class="soft add__says">{{ roleLabel[newRole()] }}: {{ roleSays[newRole()] }}</p>
+    <div class="add__actions">
+      <button type="submit" class="btn" [disabled]="busy()">{{ busy() ? 'Adding…' : 'Add to the team' }}</button>
+      <button type="button" class="btn btn--plain" (click)="adding.set(false)">Not now</button>
+    </div>
+  </form>
+}
+
+@if (team(); as list) {
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Role</th><th>Account</th><th>Last signed in</th><th></th></tr></thead>
+      <tbody>
+        @for (m of list; track m.id) {
+          @let me = m.id === auth.profile()?.id;
+          <tr>
+            <td><b>{{ m.displayName }}</b>@if (me) { <span class="soft"> (you)</span> }<br /><span class="soft sm">{{ m.email }}</span></td>
+            <td>
+              @if (me) { <span class="pill" [attr.data-role]="m.role">{{ roleLabel[m.role] }}</span> }
+              @else {
+                <label class="field"><span class="sr">Role for {{ m.displayName }}</span>
+                  <select #role [value]="m.role" [disabled]="busy()" (change)="setRole(m, role.value)">
+                    @for (r of roles; track r) { <option [value]="r" [selected]="m.role === r">{{ roleLabel[r] }}</option> }
+                  </select>
+                </label>
+              }
+            </td>
+            <td>
+              @if (m.enabled) { <span class="pill" data-status="READY">On</span> } @else { <span class="pill" data-off>Off</span> }
+            </td>
+            <td class="soft">{{ m.lastLoginAt ? (m.lastLoginAt | date: 'd MMM y, HH:mm') : 'Never' }}</td>
+            <td class="row__actions">
+              <button type="button" class="btn btn--plain btn--small" (click)="resetting.set(resetting() === m.id ? null : m.id)">New password</button>
+              @if (!me) {
+                <button type="button" class="btn btn--small" [class.btn--danger]="m.enabled" [class.btn--plain]="!m.enabled" [disabled]="busy()" (click)="setEnabled(m, !m.enabled)">{{ m.enabled ? 'Switch off' : 'Switch on' }}</button>
+              }
+            </td>
+          </tr>
+          @if (resetting() === m.id) {
+            <tr class="reset">
+              <td colspan="5">
+                <form (submit)="reset($event, m, np.value)" novalidate>
+                  <label class="field">New password for {{ m.displayName }} (at least 12 characters)
+                    <input #np type="password" name="new-password" maxlength="128" autocomplete="new-password" />
+                  </label>
+                  <button type="submit" class="btn btn--small" [disabled]="busy()">Set password</button>
+                  <button type="button" class="btn btn--plain btn--small" (click)="resetting.set(null)">Not now</button>
+                </form>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="roles">
+    @for (r of roles; track r) {
+      <div class="card"><h2 class="card__title"><span class="pill" [attr.data-role]="r">{{ roleLabel[r] }}</span></h2><p class="soft">{{ roleSays[r] }}</p></div>
+    }
+  </div>
+} @else {
+  <p class="empty card">Loading the team…</p>
+}

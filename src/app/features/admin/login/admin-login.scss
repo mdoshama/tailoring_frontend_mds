@@ -1,0 +1,68 @@
+.login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--color-bg-alt);
+}
+
+.login__card {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 8px;
+  padding: 32px 28px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 8px 40px rgb(0 0 0 / 8%);
+
+  label {
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  input {
+    font: inherit;
+    padding: 12px 14px;
+    border: 1px solid #d2d2d7;
+    border-radius: 10px;
+    min-width: 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 1px;
+    }
+  }
+
+  .btn {
+    margin-top: 16px;
+    justify-content: center;
+  }
+}
+
+.login__brand {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.login__title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.login__error {
+  margin: 4px 0 0;
+  color: #c0262d;
+  font-size: 14px;
+}
+
+.login__note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: center;
+}

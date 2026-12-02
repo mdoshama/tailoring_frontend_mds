@@ -1,0 +1,86 @@
+<header class="page-hero">
+  <h1>Terms of Sale</h1>
+  <p>The agreement between you and {{ site.brandName }} when you order.</p>
+</header>
+
+<article class="prose">
+  <p class="prose__meta">Last updated: {{ site.policy.lastUpdated }}</p>
+
+  <h2>1. Who we are</h2>
+  <p>
+    {{ site.brandName }}, {{ address }}.
+    @if (site.registrationNumber) { Registration no. {{ site.registrationNumber }}. }
+    @if (site.panVat) { PAN/VAT {{ site.panVat }}. }
+    Contact:
+    <a [href]="'mailto:' + site.email">{{ site.email }}</a>, {{ site.phone }}.
+  </p>
+
+  <h2>2. Your order</h2>
+  <p>
+    When you place an order, you make an offer to buy. A contract is formed when we confirm your order by email after
+    our tailor has reviewed it. We may decline an order, for example if a design cannot be made well or a cloth is no
+    longer available; if we do, we refund anything you have paid.
+  </p>
+
+  <h2>3. Prices and payment</h2>
+  <p>
+    All prices are in US dollars (USD). You choose how to pay when you order: by card, in full, on a secure payment
+    page run by Stripe (we never see or store your card number), or, where offered, in cash when your order is
+    delivered. Any sales tax for your delivery address is shown before you pay. Delivery is free.
+  </p>
+
+  <h2>4. Measurements</h2>
+  <p>
+    Garments are made to the measurements you give us or that we take at a fitting. Please measure carefully and
+    follow our guide. Our tailor reviews every set of measurements and will contact you if anything needs checking.
+  </p>
+
+  <h2>5. Making and delivery</h2>
+  <p>
+    Typical production time is {{ site.policy.productionTime }} from confirmed order, depending on garment and cloth.
+    We give you an estimated delivery date with your confirmation and keep you updated if it changes.
+  </p>
+
+  <h2>6. Changes and cancellations</h2>
+  <ul>
+    <li><strong>Before your cloth is cut:</strong> you can change or cancel your order free of charge, and we refund what you have paid.</li>
+    <li><strong>After cutting has started:</strong> your garment is being made for you alone, so the order can no longer be cancelled.</li>
+  </ul>
+
+  <h2 id="fit-guarantee">7. Fit guarantee</h2>
+  <p>
+    If your first garment from us does not fit, tell us within {{ site.policy.fitGuaranteeDays }} days of delivery,
+    unworn and unwashed with any tags attached. We will alter it free of charge, or remake it if an alteration cannot
+    fix the fit.
+  </p>
+
+  <h2>8. Faulty garments</h2>
+  <p>
+    If a garment is faulty or not made as ordered, contact us. We will repair, remake or refund it in full, including
+    taxes paid, as you prefer where the law allows.
+  </p>
+
+  <h2>9. Returns</h2>
+  <p>Bespoke garments are made to your measurements and design, so they cannot be returned for a change of mind.</p>
+
+  <h2>10. Complaints</h2>
+  <p>
+    Contact our grievance officer, {{ site.grievanceOfficer.name }}, at
+    <a [href]="'mailto:' + site.grievanceOfficer.email">{{ site.grievanceOfficer.email }}</a>. We acknowledge
+    every complaint immediately and give you a decision within 15 days.
+  </p>
+
+  <h2>11. Liability</h2>
+  <p>
+    Nothing in these terms limits rights you have under consumer protection law. Otherwise, our liability for any
+    order is limited to the price you paid for it.
+  </p>
+
+  <h2>12. Governing law</h2>
+  <p>These terms are governed by the laws of Nepal, including the E-Commerce Act 2025 and the Consumer Protection Act 2075.</p>
+
+  <h2>13. Changes to these terms</h2>
+  <p>We may update these terms. The version in force when you place your order applies to that order.</p>
+
+  <p class="prose__note">See also our <a routerLink="/privacy">Privacy Policy</a> and <a routerLink="/faq">FAQ</a>.</p>
+</article>

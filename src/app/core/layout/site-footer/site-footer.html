@@ -1,0 +1,48 @@
+<footer class="footer">
+  <div class="footer__inner">
+    <p class="footer__note">
+      All prices are in US dollars. Prices shown are starting prices. Final price depends on cloth and options chosen. Delivery times vary by garment.
+    </p>
+
+    <div class="footer__columns">
+      @for (column of columns; track column.title) {
+        <nav class="footer__column" [attr.aria-label]="column.title">
+          <h2 class="footer__heading">{{ column.title }}</h2>
+          @for (link of column.links; track link.label) {
+            <a [routerLink]="link.path" [fragment]="link.fragment">{{ link.label }}</a>
+          }
+        </nav>
+      }
+      <div class="footer__column">
+        <h2 class="footer__heading">Visit us</h2>
+        <address class="footer__address">
+          {{ site.address.street }}<br />
+          {{ site.address.area }}<br />
+          {{ site.address.city }}, {{ site.address.country }}
+        </address>
+        <a routerLink="/contact">Opening hours &amp; directions</a>
+      </div>
+    </div>
+
+    <ul class="footer__social" aria-label="MDs Bespoke Tailor on social media">
+      @for (link of site.social; track link.label) {
+        <li><a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a></li>
+      }
+    </ul>
+
+    <div class="footer__legal">
+      <p>
+        Copyright © {{ year }} {{ site.brandName }}. All rights reserved.<br />
+        {{ site.legalName }}
+        @if (site.registrationNumber) { · Reg. no. {{ site.registrationNumber }} }
+        @if (site.panVat) { · PAN/VAT {{ site.panVat }} }
+        · {{ address }}
+      </p>
+      <div class="footer__legal-links">
+        <a routerLink="/privacy">Privacy Policy</a>
+        <a routerLink="/terms">Terms of Sale</a>
+        <a routerLink="/cookies">Cookies</a>
+      </div>
+    </div>
+  </div>
+</footer>

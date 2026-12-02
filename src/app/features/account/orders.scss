@@ -1,0 +1,52 @@
+// Order pages: the order's progress, what was ordered and the bill.
+.eyebrow a { color: inherit; }
+.banner { margin: 0 0 24px; padding: 16px 18px; border-radius: 14px; background: #f3faf6; color: #14532d; font-size: 15px; line-height: 1.45; }
+.banner--warn { background: #fff6e0; color: #6b4a00; }
+.banner--wait { background: #eef3fb; color: #0b4a8f; }
+
+// An unpaid order: the amount and one clear action.
+.paybox {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 16px; background: #1d1d1f !important; color: #fff;
+  h2 { color: #fff; font-size: 26px !important; letter-spacing: -0.02em; }
+  p { margin: 0 !important; max-width: 46ch; color: #c7c7cc !important; font-size: 14px; line-height: 1.45; }
+  .btn--primary { background: #fff; color: #1d1d1f; min-width: 160px; &:hover:not(:disabled) { background: #f0f0f3; } }
+}
+.bill__sub { margin-top: 8px; padding-top: 10px !important; border-top: 1px solid #e3e3e8; }
+.paid-on { margin-top: 12px !important; }
+
+.track {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 28px; padding: 0; list-style: none; font-size: 12px; color: var(--color-text-muted);
+  li { padding-top: 10px; border-top: 3px solid #e3e3e8; }
+  li.is-done { border-top-color: #1d1d1f; color: var(--color-text); }
+  li[aria-current='step'] { font-weight: 600; }
+}
+
+.card + .card { margin-top: 16px; }
+.list {
+  margin: 12px 0 20px; font-size: 14px;
+  div { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid #e3e3e8; }
+  dt { color: var(--color-text-muted); }
+  dd { margin: 0; }
+}
+.bill {
+  padding: 16px 18px; border-radius: 14px; background: #fff; font-size: 14px; font-variant-numeric: tabular-nums;
+  div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; color: var(--color-text-muted); }
+}
+.bill__total { margin-top: 8px; padding-top: 12px !important; border-top: 1px solid #e3e3e8; color: var(--color-text) !important; font-weight: 600; font-size: 18px; }
+.address { margin: 0 0 8px !important; line-height: 1.5; color: var(--color-text) !important; }
+.row { margin-top: 24px; }
+
+.orders { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.orders a {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 16px 18px; border-radius: 14px; background: #fff; color: var(--color-text); text-decoration: none;
+  &:hover { box-shadow: 0 0 0 1px #c7c7cc; }
+}
+.orders__title { font-weight: 600; }
+.orders__total { font-weight: 600; font-variant-numeric: tabular-nums; }
+.orders__meta { font-size: 13px; color: var(--color-text-muted); }
+.orders__due { color: var(--color-link); font-weight: 600; }
+
+@media (max-width: 520px) {
+  .track { font-size: 11px; }
+  .list div { grid-template-columns: 104px minmax(0, 1fr); }
+}

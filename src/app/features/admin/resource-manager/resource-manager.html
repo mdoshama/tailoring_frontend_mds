@@ -1,0 +1,160 @@
+<header class="rm__head">
+  <div>
+    <h1>{{ schema().title }}</h1>
+    <p>{{ schema().intro }}</p>
+  </div>
+  @if (editing() === null) {
+    <button type="button" class="btn btn--primary" (click)="startNew()">Add {{ schema().singular }}</button>
+  }
+</header>
+
+@if (notice()) {
+  <p class="rm__notice" role="status">{{ notice() }}</p>
+}
+
+@if (editing() !== null) {
+  <form class="rm__form" (submit)="save($event)" novalidate>
+    <h2 id="resource-form-title" tabindex="-1">{{ editing() === 'new' ? 'New ' + schema().singular : 'Edit ' + schema().singular }}</h2>
+    <div class="rm__grid">
+      @for (f of schema().fields; track f.key) {
+        <div class="field" [class.field--full]="!f.half" [class.has-error]="fieldErrors()[f.key]">
+          @switch (f.type) {
+            @case ('checkbox') {
+              <label class="field__check">
+                <input type="checkbox" [checked]="flag(f.key)" (change)="set(f.key, check.checked)" #check />
+                <span>{{ f.label }}</span>
+              </label>
+            }
+            @case ('image') {
+              <span class="field__label" [id]="'lbl-' + f.key">{{ f.label }}</span>
+              <div class="photo">
+                <div class="photo__frame">
+                  @if (previewUrl(); as url) {
+                    <img [src]="url" alt="Uploaded photo preview" />
+                  } @else {
+                    <span>{{ uploading() ? 'Uploading…' : 'No photo' }}</span>
+                  }
+                </div>
+                <div class="photo__actions">
+                  <label class="btn btn--secondary btn--small photo__pick">
+                    {{ previewUrl() ? 'Replace photo' : 'Choose photo' }}
+                    <input type="file" accept="image/jpeg,image/png" [attr.aria-labelledby]="'lbl-' + f.key" (change)="onFile(file, f.key)" #file />
+                  </label>
+                  @if (previewUrl()) {
+                    <button type="button" class="link" (click)="set(f.key, null)">Remove</button>
+                  }
+                </div>
+              </div>
+            }
+            @case ('select') {
+              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
+              <select [id]="'f-' + f.key" [value]="text(f.key)" (change)="set(f.key, sel.value)" #sel>
+                <option value="">Choose…</option>
+                @for (o of options(f); track o.value) {
+                  <option [value]="o.value" [selected]="o.value === text(f.key)">{{ o.label }}</option>
+                }
+              </select>
+              @if (f.optionsFrom === 'brands' && options(f).length === 0) {
+                <p class="field__hint">Add a brand first (Brands tab).</p>
+              }
+            }
+            @case ('textarea') {
+              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}</label>
+              <textarea [id]="'f-' + f.key" rows="3" [attr.maxlength]="f.max" [value]="text(f.key)" (input)="set(f.key, ta.value)" #ta></textarea>
+            }
+            @case ('colour') {
+              <span class="field__label" [id]="'lbl-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</span>
+              <div class="colour">
+                @if (hasColour(f.key)) {
+                  <input type="color" [value]="text(f.key)" [attr.aria-labelledby]="'lbl-' + f.key" (input)="set(f.key, col.value)" #col />
+                  <code>{{ text(f.key) }}</code>
+                  @if (!f.required) {
+                    <button type="button" class="link" (click)="set(f.key, null)">Clear</button>
+                  }
+                } @else {
+                  <button type="button" class="btn btn--secondary btn--small" (click)="set(f.key, '#808080')">Choose colour</button>
+                }
+              </div>
+            }
+            @case ('number') {
+              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
+              <input [id]="'f-' + f.key" type="number" [attr.inputmode]="f.step ? 'decimal' : 'numeric'" [attr.step]="f.step ?? 1" [attr.min]="f.min" [attr.max]="f.max" [value]="text(f.key)" (input)="setNumber(f.key, num.value)" #num />
+            }
+            @case ('money') {
+              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
+              <input [id]="'f-' + f.key" type="number" inputmode="decimal" step="0.01" [attr.min]="f.min" [value]="text(f.key)" (input)="setNumber(f.key, money.value)" #money />
+            }
+            @default {
+              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
+              <input [id]="'f-' + f.key" type="text" [attr.maxlength]="f.max" [attr.placeholder]="f.placeholder" [value]="text(f.key)" (input)="set(f.key, txt.value)" #txt />
+            }
+          }
+          @if (fieldErrors()[f.key]) {
+            <p class="field__error" role="alert">{{ fieldErrors()[f.key] }}</p>
+          } @else if (f.hint) {
+            <p class="field__hint">{{ f.hint }}</p>
+          }
+        </div>
+      }
+    </div>
+    @if (formError()) {
+      <p class="rm__error" role="alert">{{ formError() }}</p>
+    }
+    <div class="rm__actions">
+      <button type="submit" class="btn btn--primary" [disabled]="saving() || uploading()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      <button type="button" class="btn btn--secondary" (click)="cancel()">Cancel</button>
+    </div>
+  </form>
+} @else {
+  <div class="rm__tools">
+    <input type="search" placeholder="Search" aria-label="Search" [value]="search()" (input)="search.set(q.value)" #q />
+    @if (resource() === 'fabrics') {
+      <select aria-label="Filter by brand" [value]="brandFilter()" (change)="brandFilter.set(bf.value)" #bf>
+        <option value="">All brands</option>
+        @for (b of brands(); track id(b)) {
+          <option [value]="id(b)" [selected]="id(b) === brandFilter()">{{ b['name'] }}</option>
+        }
+      </select>
+    }
+  </div>
+
+  @if (loadError()) {
+    <p class="rm__error" role="alert">{{ loadError() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="rm__empty">Loading…</p>
+  } @else if (visible().length === 0) {
+    <p class="rm__empty">{{ items().length === 0 ? 'Nothing here yet. Add the first ' + schema().singular + '.' : 'No matches.' }}</p>
+  } @else {
+    <ul class="rm__list">
+      @for (item of visible(); track id(item)) {
+        <li class="row">
+          <div class="row__thumb" [style.background]="colour(item)">
+            @if (thumb(item); as src) {
+              <img [src]="src" alt="" loading="lazy" />
+            }
+          </div>
+          <div class="row__text">
+            <strong>{{ schema().primary(item) }}</strong>
+            <span>{{ schema().secondary(item) }}</span>
+            @if (schema().price?.(item); as price) {
+              <span class="row__price">{{ price }}</span>
+            }
+          </div>
+          <span class="pill" [class.pill--live]="isLive(item)">{{ isLive(item) ? 'Live' : 'Hidden' }}</span>
+          <div class="row__actions">
+            @if (confirmDelete() === id(item)) {
+              <span class="row__ask">Delete?</span>
+              <button type="button" class="link link--danger" (click)="remove(item)">Yes, delete</button>
+              <button type="button" class="link" (click)="confirmDelete.set(null)">No</button>
+            } @else {
+              <button type="button" class="link" (click)="startEdit(item)">Edit</button>
+              <button type="button" class="link link--danger" (click)="confirmDelete.set(id(item))">Delete</button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+}

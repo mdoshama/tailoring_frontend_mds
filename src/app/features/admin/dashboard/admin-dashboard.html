@@ -1,0 +1,98 @@
+<header class="pg__head">
+  <div>
+    <h1>Hello{{ firstName() ? ', ' + firstName() : '' }}.</h1>
+    <p>Here is where the workshop stands right now.</p>
+  </div>
+  <a class="btn" routerLink="/admin/orders">Open the order desk</a>
+</header>
+
+@if (data(); as d) {
+  <section class="tiles" aria-label="Figures">
+    <a class="tile tile--alert" routerLink="/admin/orders" [queryParams]="{ status: 'SUBMITTED' }">
+      <span class="tile__n">{{ count('SUBMITTED') }}</span>
+      <span class="tile__l">Placed, waiting to be confirmed</span>
+    </a>
+    <a class="tile" routerLink="/admin/orders" [queryParams]="{ assigned: 'me' }">
+      <span class="tile__n">{{ d.mine }}</span>
+      <span class="tile__l">Open orders with me</span>
+    </a>
+    <a class="tile" routerLink="/admin/orders" [queryParams]="{ assigned: 'none' }">
+      <span class="tile__n">{{ d.unassigned }}</span>
+      <span class="tile__l">Open orders with nobody yet</span>
+    </a>
+    <div class="tile">
+      <span class="tile__n">{{ d.placedThisWeek }}</span>
+      <span class="tile__l">Placed in the last 7 days</span>
+    </div>
+    @if (d.openValue !== null) {
+      <div class="tile">
+        <span class="tile__n">{{ money(d.openValue) }}</span>
+        <span class="tile__l">Value of open orders</span>
+      </div>
+    }
+  </section>
+
+  <section class="card pipe" aria-labelledby="pipe-title">
+    <h2 class="card__title" id="pipe-title">Orders by step</h2>
+    <ol>
+      @for (s of pipeline; track s) {
+        <li>
+          <a routerLink="/admin/orders" [queryParams]="{ status: s }">
+            <span class="pipe__n">{{ count(s) }}</span>
+            <span class="pill" [attr.data-status]="s">{{ label[s] }}</span>
+            <span class="pipe__bar" aria-hidden="true"><span [style.width.%]="share(s)"></span></span>
+          </a>
+        </li>
+      }
+    </ol>
+    <p class="soft pipe__done">@if (auth.isAdmin()) { {{ count('PENDING_PAYMENT') }} saved but not placed yet · }{{ count('DELIVERED') }} delivered · {{ count('CANCELLED') }} cancelled</p>
+  </section>
+
+  <div class="cols">
+    <section class="card" aria-labelledby="wait-title">
+      <h2 class="card__title" id="wait-title">Waiting longest for confirmation</h2>
+      @if (d.waiting.length) {
+        <ul class="list">
+          @for (o of d.waiting; track o.id) {
+            <li><a [routerLink]="['/admin/orders', o.id]">
+              <b>{{ o.orderNumber }}</b><span>{{ o.customerName }}</span>
+              <small>{{ o.title }}</small><small>{{ o.placedAt | date: 'd MMM, HH:mm' }}</small>
+            </a></li>
+          }
+        </ul>
+      } @else { <p class="empty">Nothing is waiting. Every order has been confirmed.</p> }
+    </section>
+
+    <section class="card" aria-labelledby="mine-title">
+      <h2 class="card__title" id="mine-title">With me</h2>
+      @if (d.myOrders.length) {
+        <ul class="list">
+          @for (o of d.myOrders; track o.id) {
+            <li><a [routerLink]="['/admin/orders', o.id]">
+              <b>{{ o.orderNumber }}</b><span class="pill" [attr.data-status]="o.status">{{ label[o.status] }}</span>
+              <small>{{ o.title }}</small><small>{{ o.customerName ?? (o.placedAt | date: 'd MMM') }}</small>
+            </a></li>
+          }
+        </ul>
+      } @else { <p class="empty">No open orders are with you. Take one from the order desk.</p> }
+    </section>
+
+    <section class="card" aria-labelledby="new-title">
+      <h2 class="card__title" id="new-title">Latest orders</h2>
+      @if (d.recent.length) {
+        <ul class="list">
+          @for (o of d.recent; track o.id) {
+            <li><a [routerLink]="['/admin/orders', o.id]">
+              <b>{{ o.orderNumber }}</b><span class="pill" [attr.data-status]="o.status">{{ label[o.status] }}</span>
+              <small>{{ o.customerName ?? o.title }}</small><small>{{ o.placedAt | date: 'd MMM, HH:mm' }}</small>
+            </a></li>
+          }
+        </ul>
+      } @else { <p class="empty">No orders yet. The first one will appear here.</p> }
+    </section>
+  </div>
+} @else if (failed()) {
+  <p class="empty">The figures could not be loaded. Refresh the page to try again.</p>
+} @else {
+  <p class="empty">Loading…</p>
+}

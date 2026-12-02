@@ -19,7 +19,7 @@ Angular 22 storefront for MDs Bespoke Tailor (public site: design & order bespok
 ## Structure
 
 - `src/app/core` — app-wide services, HTTP setup (`core/http`), guards
-- `src/app/features` — one folder per feature (catalogue, configurator, booking, account…), lazy-loaded
+- `src/app/features` — one folder per feature (home, design, bag, account, admin, legal…), lazy-loaded
 - `src/app/shared` — reusable UI components, pipes, directives
 - `src/environments` — build-time settings (`apiBaseUrl`)
 
