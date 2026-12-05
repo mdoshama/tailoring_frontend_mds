@@ -19,6 +19,10 @@ export interface PublicFabric {
   collection: string | null;
   composition: string;
   superGrade: number | null;
+  /** Shirtings: yarn count and ply, e.g. "100/2". Missing from older servers. */
+  yarnCount?: string | null;
+  /** SUITING or SHIRTING. Missing from older servers, where every cloth is a suiting. */
+  use?: string;
   weightGsm: number;
   weave: string;
   baseColour: string;
@@ -28,6 +32,8 @@ export interface PublicFabric {
   imageUrl: string | null;
   thumbUrl: string | null;
   description: string | null;
+  /** Metres free for new orders; null when the shop does not track it. Missing from older servers. */
+  stockMetres?: number | null;
 }
 
 export interface PublicLining {
@@ -45,6 +51,8 @@ export interface PublicLining {
   imageUrl: string | null;
   thumbUrl: string | null;
   description: string | null;
+  /** Metres free for new orders; null when the shop does not track it. Missing from older servers. */
+  stockMetres?: number | null;
 }
 
 export interface PublicButton {
@@ -75,7 +83,7 @@ export interface PublicMakingPrice {
   description: string | null;
 }
 
-/** A thread colour (buttonhole or monogram). */
+/** A finishing trim. The shop's piping list is retired (customers choose any colour); still sent by the server, unused. */
 export interface PublicTrim {
   id: string;
   kind: string;

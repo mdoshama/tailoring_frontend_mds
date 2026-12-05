@@ -289,7 +289,7 @@
     <rect [attr.x]="tag.x" [attr.y]="tag.y" [attr.width]="tag.w" [attr.height]="tag.h" rx="2" fill="#111" />
     <text [attr.x]="tag.x + tag.w / 2" [attr.y]="tag.y + tag.h * 0.64" text-anchor="middle" font-size="4.8" letter-spacing="0.7" fill="#f5f5f7" font-family="-apple-system, Arial, sans-serif">MDs BESPOKE</text>
     @if (monoText()) {
-      <text [attr.x]="mono.x" [attr.y]="mono.y" text-anchor="middle" [attr.font-size]="monoText().length > 6 ? 7 : 11" [attr.fill]="monoColour()" [attr.font-family]="monoFont()" [attr.font-style]="monoStyle()">{{ monoText() }}</text>
+      <text [attr.x]="mono.x" [attr.y]="mono.y" text-anchor="middle" [attr.font-size]="monoText().length > 6 ? 9 : mono.size - 1" [attr.fill]="monoColour()" [attr.font-family]="monoFont()" [attr.font-style]="monoStyle()">{{ monoText() }}</text>
     }
   }
 </svg>

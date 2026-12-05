@@ -1,6 +1,6 @@
 /**
  * The jacket designer's option model.
- * Stock (cloth, lining, buttons, threads) always comes from the admin catalogue in production.
+ * Stock (cloth, lining, buttons) always comes from the admin catalogue in production.
  * The SAMPLE_* lists below exist only for development and the home-page drawings.
  */
 export type View = 'front' | 'side' | 'back' | 'inside';
@@ -22,17 +22,29 @@ export interface JacketDesign {
   cuff: string;
   vents: string;
   buttons: string;
+  /** Buttonhole thread: 'tonal' (matched to the cloth) or any colour the customer chose, as "#rrggbb". */
   thread: string;
   lining: string;
   monogram: string;
   monoFont: string;
+  /** Monogram thread: any colour the customer chose, as "#rrggbb". */
   monoThread: string;
-  /** The colour of the piping along the lining and of the inside pocket edges. */
+  /** Piping along the lining and round the inside pockets: 'match' (cut from the lining) or any colour the customer chose, as "#rrggbb". */
   piping: string;
   /** Decorative hand stitching, each 'yes' or 'no'. Off by default: the jacket starts clean. */
   lapelStitch: string;
   pocketStitch: string;
   cuffStitch: string;
+}
+
+/** A colour as the studio stores it. */
+export const HEX_COLOUR = /^#[0-9a-f]{6}$/;
+const GOLD = '#c9a23f';
+
+/** A colour typed, picked or read from storage, as "#rrggbb" in lower case; null when it is not a colour. */
+export function cleanColour(value: unknown): string | null {
+  const colour = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return HEX_COLOUR.test(colour) ? colour : null;
 }
 
 /** Stock fields start empty: the first item of the shop's own collection is offered until the customer chooses. */
@@ -41,53 +53,47 @@ export const DEFAULT_DESIGN: JacketDesign = {
   lapel: 'notch', lapelWidth: 'classic', gorge: 'classic',
   pocket: 'flap', pocketSlant: 'straight', ticket: 'no', breast: 'welt',
   sleeveButtons: '4', cuff: 'working', vents: 'side',
-  buttons: '', thread: 'tonal', lining: '', monogram: '', monoFont: 'script', monoThread: '', piping: 'ivory',
+  buttons: '', thread: 'tonal', lining: '', monogram: '', monoFont: 'script', monoThread: GOLD, piping: 'match',
   lapelStitch: 'no', pocketStitch: 'no', cuffStitch: 'no',
 };
 
 /**
- * Piping colours. "Match the lining" has no colour of its own: it takes the chosen lining's.
- * The ids are stored on orders, so keep them when changing a colour or a name.
+ * Thread colours offered as quick picks for the buttonholes and the monogram. The customer may also choose
+ * any other colour. Either way the order stores the colour itself ("#rrggbb"), so this list can change freely.
+ * The server keeps the same names (ThreadColour.java) to describe a colour to the workshop.
  */
-export const PIPING: readonly Choice[] = [
-  { id: 'ivory', label: 'Ivory', swatch: '#efe9dc' },
-  { id: 'match', label: 'Match the lining' },
-  { id: 'white', label: 'White', swatch: '#f7f7f5' },
-  { id: 'cream', label: 'Cream', swatch: '#e6d9b8' },
-  { id: 'champagne', label: 'Champagne', swatch: '#d8c39a' },
-  { id: 'gold', label: 'Gold', swatch: '#b8923a' },
-  { id: 'mustard', label: 'Mustard', swatch: '#c79a1e' },
-  { id: 'yellow', label: 'Yellow', swatch: '#e3c23c' },
-  { id: 'orange', label: 'Orange', swatch: '#d2691e' },
-  { id: 'rust', label: 'Rust', swatch: '#a14a22' },
-  { id: 'red', label: 'Red', swatch: '#a3242b' },
-  { id: 'burgundy', label: 'Burgundy', swatch: '#6b1f2a' },
-  { id: 'wine', label: 'Wine', swatch: '#4f1522' },
-  { id: 'pink', label: 'Pink', swatch: '#d98aa0' },
-  { id: 'fuchsia', label: 'Fuchsia', swatch: '#b0336f' },
-  { id: 'purple', label: 'Purple', swatch: '#5b2a6e' },
-  { id: 'lilac', label: 'Lilac', swatch: '#a892c4' },
-  { id: 'sky', label: 'Sky blue', swatch: '#7fa8c9' },
-  { id: 'royal', label: 'Royal blue', swatch: '#1f47a8' },
-  { id: 'navy', label: 'Navy', swatch: '#1c2a4a' },
-  { id: 'teal', label: 'Teal', swatch: '#1f6f73' },
-  { id: 'turquoise', label: 'Turquoise', swatch: '#3fa9a3' },
-  { id: 'emerald', label: 'Emerald', swatch: '#1f7a4d' },
-  { id: 'green', label: 'Bottle green', swatch: '#1f4d3a' },
-  { id: 'olive', label: 'Olive', swatch: '#6b6a2f' },
-  { id: 'sage', label: 'Sage', swatch: '#9aa88a' },
-  { id: 'tan', label: 'Tan', swatch: '#b08a5a' },
-  { id: 'brown', label: 'Brown', swatch: '#5a3a24' },
-  { id: 'chocolate', label: 'Chocolate', swatch: '#3a2418' },
-  { id: 'silver', label: 'Silver grey', swatch: '#b9bcc2' },
-  { id: 'grey', label: 'Mid grey', swatch: '#7c7f86' },
-  { id: 'charcoal', label: 'Charcoal', swatch: '#3a3c42' },
-  { id: 'black', label: 'Black', swatch: '#1b1b1d' },
-];
+export const THREAD_COLOURS: readonly Choice[] = ([
+  ['Ivory', '#efe9dc'], ['White', '#f7f7f5'], ['Cream', '#e6d9b8'], ['Champagne', '#d8c39a'],
+  ['Gold', '#c9a23f'], ['Mustard', '#c79a1e'], ['Yellow', '#e3c23c'], ['Orange', '#d2691e'],
+  ['Rust', '#a14a22'], ['Red', '#a3242b'], ['Burgundy', '#6b1f2a'], ['Wine', '#4f1522'],
+  ['Pink', '#d98aa0'], ['Fuchsia', '#b0336f'], ['Purple', '#5b2a6e'], ['Lilac', '#a892c4'],
+  ['Sky blue', '#7fa8c9'], ['Royal blue', '#1f47a8'], ['Navy', '#1c2a4a'], ['Teal', '#1f6f73'],
+  ['Turquoise', '#3fa9a3'], ['Emerald', '#1f7a4d'], ['Bottle green', '#1f4d3a'], ['Olive', '#6b6a2f'],
+  ['Sage', '#9aa88a'], ['Tan', '#b08a5a'], ['Brown', '#5a3a24'], ['Chocolate', '#3a2418'],
+  ['Silver grey', '#b9bcc2'], ['Mid grey', '#7c7f86'], ['Charcoal', '#3a3c42'], ['Black', '#1b1b1d'],
+] as const).map(([label, hex]) => ({ id: hex, label, swatch: hex }));
 
-/** The colour to draw the piping in, given the lining it sits on. */
-export function pipingColour(id: string, liningBase: string): string {
-  return PIPING.find((p) => p.id === id)?.swatch ?? liningBase;
+/** What to call a thread colour: its name when it is one of ours, otherwise the colour's own code. */
+export function threadName(value: string): string {
+  if (value === TONAL.id) {
+    return TONAL.label;
+  }
+  return THREAD_COLOURS.find((c) => c.id === value)?.label ?? (HEX_COLOUR.test(value) ? `Custom colour ${value.toUpperCase()}` : '');
+}
+
+/** The colour to sew a thread in: the customer's own, or `fallback` when none was chosen. */
+export function threadColour(value: string, fallback: string): string {
+  return HEX_COLOUR.test(value) ? value : fallback;
+}
+
+/** The colour to draw the piping in: the customer's own, or the lining's when it matches the lining. */
+export function pipingColour(value: string, liningBase: string): string {
+  return HEX_COLOUR.test(value) ? value : liningBase;
+}
+
+/** What to call the piping: "Match the lining", or the colour's name or code. */
+export function pipingName(value: string): string {
+  return HEX_COLOUR.test(value) ? threadName(value) : MATCH_LINING.label;
 }
 
 /** A style of lettering for the monogram. `upper` styles are sewn in capitals. */
@@ -115,7 +121,7 @@ export function monoLettering(d: JacketDesign): { text: string; family: string; 
 }
 
 /** Keys whose values are ids of catalogue items. */
-export const STOCK_KEYS = ['fabric', 'lining', 'buttons', 'thread', 'monoThread'] as const;
+export const STOCK_KEYS = ['fabric', 'lining', 'buttons'] as const;
 export type StockKey = (typeof STOCK_KEYS)[number];
 
 /** `meta` is a short factual line (spec and price) shown with the choice. */
@@ -125,9 +131,23 @@ export interface Picture { view: View; box: string }
 export interface Group { key: keyof JacketDesign; title: string; choices: readonly Choice[]; view?: View; picture?: Picture; /** An on/off switch: choices are 'no' and 'yes'. */ toggle?: boolean; hint?: string }
 export interface Step { id: string; title: string; view: View; groups: readonly Group[] }
 
-export type Weave = 'solid' | 'twill' | 'pinstripe' | 'chalkstripe' | 'herringbone' | 'windowpane' | 'birdseye' | 'fleck' | 'linen';
+export type Weave = 'solid' | 'twill' | 'pinstripe' | 'chalkstripe' | 'herringbone' | 'windowpane' | 'birdseye' | 'fleck' | 'linen'
+  // shirtings
+  | 'poplin' | 'oxford' | 'endonend' | 'bengal' | 'gingham';
+
+/** Metres the shop has free for new orders. Missing when the shop does not track it: it can always be ordered. */
+export function soldOut(item: { stockMetres?: number }, metresNeeded: number | null | undefined): boolean {
+  return item.stockMetres !== undefined && item.stockMetres < Math.max(metresNeeded ?? 0, 0.01);
+}
+
+/** Enough left for this garment, but not for two. */
+export function runningLow(item: { stockMetres?: number }, metresNeeded: number | null | undefined): boolean {
+  return item.stockMetres !== undefined && !soldOut(item, metresNeeded) && item.stockMetres < 2 * Math.max(metresNeeded ?? 0, 1);
+}
 
 export interface Cloth extends Choice {
+  /** Metres free for new orders; missing when not tracked. */
+  stockMetres?: number;
   note: string; base: string; accent: string; edge: string; pattern: Weave;
   /** Surface grain: [frequency x, frequency y, strength]. */
   grain: readonly [number, number, number];
@@ -138,6 +158,8 @@ export interface Cloth extends Choice {
   thumb?: string;
   brandId?: string;
   brand?: string;
+  /** What the cloth is cut for: a suiting or a shirting. */
+  use?: 'SUITING' | 'SHIRTING';
   collection?: string;
   composition?: string;
   weight?: string;
@@ -146,8 +168,29 @@ export interface Cloth extends Choice {
   /** Specification lines (composition, weight, ...) for the cloth book. */
   spec?: readonly string[];
   pricePerMetre?: number;
+  /** Not a cloth at all: the garment is drawn as a pencil sketch. */
+  sketch?: boolean;
+  /** The shop's own words about the cloth, shown on its page. */
+  description?: string;
+  /** Fineness: a Super number for wool, a yarn count for shirting. */
+  grade?: string;
+  season?: string;
+  /** The mill's cloth book it comes from. */
+  book?: string;
 }
-export interface Lining extends Choice { base: string; accent: string; pattern: 'solid' | 'stripe' | 'dot'; photo?: string; thumb?: string; brand?: string; pricePerMetre?: number }
+/**
+ * Drawn before a cloth is chosen: the garment as a pencil sketch on paper, the way a tailor draws a design
+ * before any cloth is cut. No cloth from the collection is ever put on a design for the customer.
+ */
+export const TOILE: Cloth = { id: '', label: 'No cloth chosen', note: '', base: '#f6f5f0', accent: '#eceae3', edge: '#6b6b70', pattern: 'solid', grain: [1.5, 1.5, 0.4], sketch: true };
+export const TOILE_SHIRTING: Cloth = { ...TOILE, use: 'SHIRTING' };
+
+/** The cloth to draw: the chosen one, or plain calico while none is chosen. Undefined when the chosen cloth has left the collection. */
+export function clothToDraw(cloths: readonly Cloth[], id: string, blank: Cloth = TOILE): Cloth | undefined {
+  return id ? cloths.find((c) => c.id === id) : blank;
+}
+
+export interface Lining extends Choice { base: string; accent: string; pattern: 'solid' | 'stripe' | 'dot'; photo?: string; thumb?: string; brand?: string; pricePerMetre?: number; stockMetres?: number }
 export interface ButtonOption extends Choice {
   rim: string;
   /** Plain colour used to draw the button; `swatch` may be a photo for the chip. */
@@ -160,8 +203,6 @@ export interface ButtonOption extends Choice {
   kind?: string;
   pricePerSet?: number;
 }
-export interface Thread extends Choice { colour: string }
-
 /** The shop's charge to make a jacket with one construction, and the cloth it uses. */
 export interface Making { construction: string; makingPrice: number; clothMetres: number; liningMetres: number }
 
@@ -171,9 +212,6 @@ export interface DesignOptions {
   fabrics: readonly Cloth[];
   linings: readonly Lining[];
   buttons: readonly ButtonOption[];
-  /** Buttonhole threads; "tonal" (matched to the cloth) is always offered first. */
-  threads: readonly Thread[];
-  monoThreads: readonly Thread[];
   making: readonly Making[];
   brands: readonly { id: string; name: string }[];
 }
@@ -225,18 +263,11 @@ export const BUTTONS: readonly ButtonOption[] = [
   { ...colour('brass', 'Brass', '#b8963e'), rim: '#8a6d24' },
 ];
 
-/** "Tonal": buttonholes sewn in a thread matched to the cloth. Always available and never charged. */
-export const TONAL: Thread = { id: 'tonal', label: 'Matched to cloth', colour: '', price: 0 };
+/** "Tonal": buttonholes sewn in a thread matched to the cloth. */
+export const TONAL: Choice = { id: 'tonal', label: 'Matched to cloth' };
 
-const thread = (id: string, label: string, colour: string): Thread => ({ id, label, colour, swatch: colour });
-const SAMPLE_THREADS: readonly Thread[] = [
-  TONAL, thread('white', 'White', '#f2f2f2'), thread('navy', 'Navy', '#2a3d7c'),
-  thread('burgundy', 'Burgundy', '#8a2433'), thread('gold', 'Gold', '#c9a23f'),
-];
-const SAMPLE_MONO: readonly Thread[] = [
-  thread('gold', 'Gold', '#d0aa4a'), thread('silver', 'Silver', '#c9ccd1'), thread('white', 'White', '#f4f4f4'),
-  thread('navy', 'Navy', '#2a3d7c'), thread('burgundy', 'Burgundy', '#8a2433'),
-];
+/** Piping cut from the lining itself: the default. Piping in any other colour is included in the price too. */
+export const MATCH_LINING: Choice = { id: 'match', label: 'Match the lining' };
 
 /** Development and home-page drawings only. Never shown as stock in production. */
 export const SAMPLE_OPTIONS: DesignOptions = {
@@ -244,15 +275,13 @@ export const SAMPLE_OPTIONS: DesignOptions = {
   fabrics: FABRICS,
   linings: LININGS,
   buttons: BUTTONS,
-  threads: SAMPLE_THREADS,
-  monoThreads: SAMPLE_MONO,
   making: [],
   brands: [{ id: 'sample', name: 'Sample cloths' }],
 };
 
 /** Nothing to offer: the shop has not published any cloth yet. */
 export const EMPTY_OPTIONS: DesignOptions = {
-  source: 'empty', fabrics: [], linings: [], buttons: [], threads: [TONAL], monoThreads: [], making: [], brands: [],
+  source: 'empty', fabrics: [], linings: [], buttons: [], making: [], brands: [],
 };
 
 /** Crops of the drawing (viewBox) used to picture each choice. The full drawing is "100 66 400 524". */
@@ -306,11 +335,11 @@ export const buildSteps = (o: DesignOptions): readonly Step[] => [
     { key: 'vents', title: 'Vents', view: 'back', picture: VENT, choices: [{ id: 'side', label: 'Double vent' }, { id: 'centre', label: 'Single vent' }, { id: 'none', label: 'No vent' }] } ] },
   { id: 'buttons', title: 'Buttons', view: 'front', groups: [
     { key: 'buttons', title: 'Buttons', choices: o.buttons },
-    { key: 'thread', title: 'Buttonhole thread', choices: o.threads } ] },
+    { key: 'thread', title: 'Buttonhole thread', choices: [TONAL, ...THREAD_COLOURS] } ] },
   { id: 'lining', title: 'Lining', view: 'inside', groups: [
     { key: 'lining', title: 'Lining', view: 'inside', choices: o.linings },
-    { key: 'piping', title: 'Piping', view: 'inside', choices: PIPING, hint: 'The narrow edging where the lining meets the cloth, and round the inside pockets.' },
-    { key: 'monoThread', title: 'Monogram thread', view: 'inside', choices: o.monoThreads },
+    { key: 'piping', title: 'Piping', view: 'inside', choices: [MATCH_LINING, ...THREAD_COLOURS], hint: 'The narrow edging where the lining meets the cloth, and round the inside pockets. Any colour is included in the price.' },
+    { key: 'monoThread', title: 'Monogram thread', view: 'inside', choices: THREAD_COLOURS },
     { key: 'monoFont', title: 'Lettering', view: 'inside', choices: MONO_FONTS } ] },
   { id: 'measurements', title: 'Measurements', view: 'front', groups: [] },
   { id: 'summary', title: 'Summary', view: 'front', groups: [] },
@@ -329,3 +358,16 @@ export const PRESETS: readonly { name: string; design: Partial<JacketDesign> }[]
   { name: 'Herringbone patch', design: { fabric: 'brown-herringbone', pocket: 'patch', breast: 'patch' } },
   { name: 'Windowpane hacking', design: { fabric: 'brown-windowpane', pocketSlant: 'slanted', ticket: 'yes', house: 'british', buttons: 'horn-light' } },
 ];
+
+/**
+ * Lining and buttons are never chosen for the customer either. Until they choose, each is drawn in the colour
+ * of the cloth, so the design shows nothing they did not ask for. A chosen one that has left the collection
+ * finds nothing, and the caller draws its own neutral stand-in.
+ */
+export function liningToDraw(linings: readonly Lining[], id: string, cloth: Cloth): Lining | undefined {
+  return id ? linings.find((l) => l.id === id) : { id: '', label: '', base: cloth.base, accent: cloth.base, pattern: 'solid' };
+}
+
+export function buttonToDraw(buttons: readonly ButtonOption[], id: string, cloth: Cloth): ButtonOption | undefined {
+  return id ? buttons.find((b) => b.id === id) : { id: '', label: '', base: cloth.base, rim: cloth.edge };
+}

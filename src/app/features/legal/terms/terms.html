@@ -10,9 +10,8 @@
   <p>
     {{ site.brandName }}, {{ address }}.
     @if (site.registrationNumber) { Registration no. {{ site.registrationNumber }}. }
-    @if (site.panVat) { PAN/VAT {{ site.panVat }}. }
     Contact:
-    <a [href]="'mailto:' + site.email">{{ site.email }}</a>, {{ site.phone }}.
+    <a [href]="'mailto:' + site.email">{{ site.email }}</a>@if (site.phone) {, {{ site.phone }}}.
   </p>
 
   <h2>2. Your order</h2>
@@ -65,9 +64,9 @@
 
   <h2>10. Complaints</h2>
   <p>
-    Contact our grievance officer, {{ site.grievanceOfficer.name }}, at
-    <a [href]="'mailto:' + site.grievanceOfficer.email">{{ site.grievanceOfficer.email }}</a>. We acknowledge
-    every complaint immediately and give you a decision within 15 days.
+    Contact {{ site.customerCare.name }} at
+    <a [href]="'mailto:' + site.customerCare.email">{{ site.customerCare.email }}</a>. We acknowledge
+    every complaint promptly and give you a decision within 15 days.
   </p>
 
   <h2>11. Liability</h2>
@@ -77,7 +76,7 @@
   </p>
 
   <h2>12. Governing law</h2>
-  <p>These terms are governed by the laws of Nepal, including the E-Commerce Act 2025 and the Consumer Protection Act 2075.</p>
+  <p>These terms are governed by the laws of the United States and of the state in which {{ site.legalName }} is registered. Nothing here takes away rights you have under the consumer protection laws of the place where you live.</p>
 
   <h2>13. Changes to these terms</h2>
   <p>We may update these terms. The version in force when you place your order applies to that order.</p>

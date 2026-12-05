@@ -22,7 +22,7 @@ export function makingRule(d: JacketDesign, o: DesignOptions): Making | undefine
 
 /**
  * Price = cloth per metre × cloth metres + lining per metre × lining metres
- *       + buttons per set + thread charges + the making price for the chosen construction.
+ *       + buttons per set + the making price for the chosen construction.
  * Metres and the making price come from the admin's making-price rule for that construction.
  * An item priced at 0 stays on the bill, shown as "Included". The server repeats this sum when an
  * order is placed and refuses the order if its total is different.
@@ -34,8 +34,6 @@ export function priceJacket(d: JacketDesign, o: DesignOptions): Quote {
   const cloth = o.fabrics.find((f) => f.id === d.fabric);
   const lining = o.linings.find((l) => l.id === d.lining);
   const buttons = o.buttons.find((b) => b.id === d.buttons);
-  const thread = o.threads.find((t) => t.id === d.thread);
-  const mono = d.monogram ? o.monoThreads.find((t) => t.id === d.monoThread) : undefined;
 
   if (!rule) {
     missing.push('making price');
@@ -56,12 +54,7 @@ export function priceJacket(d: JacketDesign, o: DesignOptions): Quote {
   } else if (o.buttons.length) {
     missing.push('button price');
   }
-  if (thread?.price) {
-    lines.push({ label: 'Buttonhole thread', amount: thread.price });
-  }
-  if (d.monogram && mono?.price) {
-    lines.push({ label: 'Monogram', amount: mono.price });
-  }
+  // Piping, thread colours and the monogram are included in the making, whatever colour is chosen.
   if (rule) {
     lines.push({ label: 'Making', amount: rule.makingPrice });
   }

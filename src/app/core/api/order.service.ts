@@ -149,14 +149,21 @@ export interface OrderSummary {
  * The delivery address is not sent from here: the customer gives it once, on the payment page.
  */
 export interface OrderRequest {
-  garment: 'JACKET';
-  construction: 'FULL_CANVAS' | 'HALF_CANVAS' | 'FUSED';
+  garment: 'JACKET' | 'SHIRT' | 'TROUSER' | 'WAISTCOAT' | 'SUIT' | 'THREE_PIECE';
+  /** A shirt or a pair of trousers has no canvas to choose: it is always STANDARD. */
+  construction: 'FULL_CANVAS' | 'HALF_CANVAS' | 'FUSED' | 'STANDARD';
   fabricId: string;
   liningId: string | null;
   buttonId: string | null;
-  buttonholeThreadId: string | null;
-  monogramThreadId: string | null;
+  /** Any colour the customer chose for the piping, as "#rrggbb"; null for piping cut from the lining. */
+  pipingColour: string | null;
+  /** Any colour, as "#rrggbb"; null for thread matched to the cloth. */
+  buttonholeThreadColour: string | null;
+  /** Any colour, as "#rrggbb"; null when there is no monogram. */
+  monogramThreadColour: string | null;
   monogram: string;
+  /** How many alike. Shirts and trousers only; a jacket is always one. */
+  quantity?: number;
   options: { key: string; name: string; value: string; label: string }[];
   measurementMode: 'FITTING' | 'OWN';
   measurementUnit: 'IN' | 'CM';

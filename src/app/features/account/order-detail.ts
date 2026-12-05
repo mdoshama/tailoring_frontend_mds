@@ -17,6 +17,11 @@ const RECHECKS = 6;
  * One of the customer's orders: whether it is paid, where it is, and what was ordered.
  * Until money has been taken or the tailor has confirmed it, the customer can change or cancel it here.
  */
+/** The studio that opens each garment, to change an order. */
+const STUDIOS: Record<string, string> = {
+  JACKET: '/design/jacket', SHIRT: '/design/shirt', TROUSER: '/design/trouser', WAISTCOAT: '/design/waistcoat', SUIT: '/design/suit', THREE_PIECE: '/design/three-piece',
+};
+
 @Component({
   selector: 'app-order-detail',
   imports: [RouterLink, DatePipe, OrderPicture],
@@ -47,6 +52,11 @@ export class OrderDetail {
   protected readonly path = PATH;
   protected readonly reached = computed(() => PATH.indexOf(this.order()?.status ?? 'SUBMITTED'));
   protected readonly unpaid = computed(() => this.order()?.status === 'PENDING_PAYMENT');
+  /** The studio that can reopen this order: each garment has its own. */
+  protected readonly studio = computed(() => {
+    const garment = this.order()?.items[0]?.garment ?? 'JACKET';
+    return STUDIOS[garment] ?? '/design/jacket';
+  });
 
   constructor() {
     effect(() => void this.load(this.id(), this.paid() === '1'));

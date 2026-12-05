@@ -1,0 +1,26 @@
+// Only what the shirt studio adds to the shared studio styles (jacket-designer.scss).
+.nostage { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; font-size: 14px; color: var(--muted); }
+
+// A choice described in words: its name, and a line on when to choose it.
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.opt {
+  display: grid; gap: 4px; align-content: start; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s;
+  &:hover:not(:disabled) { border-color: #b9b9c0; }
+  &.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  &:disabled { opacity: 0.45; cursor: default; }
+  &:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+}
+.opt__name { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.opt__hint { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+
+// How many shirts.
+.qty { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.qty__btn {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 20px; line-height: 1; cursor: pointer;
+  &:hover:not(:disabled) { border-color: #b9b9c0; }
+  &:disabled { opacity: 0.35; cursor: default; }
+  &:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+}
+.qty__n { min-width: 28px; text-align: center; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.qty__say { font-size: 14px; color: var(--muted); }

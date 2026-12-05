@@ -1,4 +1,12 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
+}
+
+// The page fills the screen, so on a short page the footer still sits at the bottom.
+main {
+  flex: 1 0 auto;
+  min-width: 0;
 }

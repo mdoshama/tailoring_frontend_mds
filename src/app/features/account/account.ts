@@ -35,7 +35,7 @@ import { ApiProblem } from '../../core/http/api';
                 }
               </ul>
             } @else {
-              <p>You have not ordered yet. Design a jacket and it will appear here.</p>
+              <p>You have not ordered yet. Design a suit, a jacket, a shirt or any other garment and it will appear here.</p>
               <a class="btn btn--primary" routerLink="/design/jacket">Design a jacket</a>
             }
           } @else if (ordersFailed()) {
@@ -62,9 +62,14 @@ import { ApiProblem } from '../../core/http/api';
         </div>
 
         <div class="card">
-          <h2>Design a jacket</h2>
+          <h2>Design a garment</h2>
           <p>Choose your cloth and every detail, and see it as you go.</p>
+          <a class="btn btn--secondary" routerLink="/design/suit">Open the suit studio</a>
+          <a class="btn btn--secondary" routerLink="/design/three-piece">Open the three-piece studio</a>
           <a class="btn btn--secondary" routerLink="/design/jacket">Open the jacket studio</a>
+          <a class="btn btn--secondary" routerLink="/design/shirt">Open the shirt studio</a>
+          <a class="btn btn--secondary" routerLink="/design/trouser">Open the trouser studio</a>
+          <a class="btn btn--secondary" routerLink="/design/waistcoat">Open the waistcoat studio</a>
         </div>
       </div>
 

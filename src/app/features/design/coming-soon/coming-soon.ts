@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
-const NAMES: Record<string, string> = { shirt: 'shirt', trouser: 'trouser', waistcoat: 'waistcoat', suit: 'suit', 'three-piece': 'three-piece suit' };
+const NAMES: Record<string, string> = {};
 
 /** Shown for garments whose online designer is not built yet. */
 @Component({
@@ -12,9 +12,11 @@ const NAMES: Record<string, string> = { shirt: 'shirt', trouser: 'trouser', wais
   template: `
     <section class="soon">
       <h1>The {{ name() }} designer is on its way.</h1>
-      <p>Until then, design a jacket online, or book a fitting and we will make your {{ name() }} in person.</p>
+      <p>Until then, design a suit, a jacket or a shirt online, or book a fitting and we will make your {{ name() }} in person.</p>
       <p class="soon__actions">
-        <a class="btn btn--primary" routerLink="/design/jacket">Design a jacket</a>
+        <a class="btn btn--primary" routerLink="/design/suit">Design a suit</a>
+        <a class="btn btn--secondary" routerLink="/design/jacket">Design a jacket</a>
+        <a class="btn btn--secondary" routerLink="/design/shirt">Design a shirt</a>
         <a class="btn btn--secondary" routerLink="/contact">Book a fitting</a>
       </p>
     </section>

@@ -63,10 +63,17 @@ describe('buildGeometry', () => {
     expect(holes('sb2').jigger).toBeNull();
   });
 
+  it('leaves the buttonhole off a shawl lapel', () => {
+    expect(buildGeometry({ ...DEFAULT_DESIGN, lapel: 'shawl' }).lapelHole).toBe('');
+    expect(buildGeometry({ ...DEFAULT_DESIGN, lapel: 'notch' }).lapelHole).not.toBe('');
+    expect(buildGeometry({ ...DEFAULT_DESIGN, lapel: 'peak' }).lapelHole).not.toBe('');
+  });
+
   it('puts the monogram on the cloth band, between its top edge and the inside pocket', () => {
     const inside = buildGeometry(DEFAULT_DESIGN).inside;
     const pocketTop = Number(/^M[\d.]+,([\d.]+)/.exec(inside.breastPocket)?.[1]);
     expect(inside.monogram.y).toBeLessThan(pocketTop);
-    expect(inside.monogram.y - 12).toBeGreaterThan(245);
+    expect(inside.monogram.y - inside.monogram.size).toBeGreaterThan(245);
+    expect(inside.monogram.size).toBeGreaterThan(12);
   });
 });

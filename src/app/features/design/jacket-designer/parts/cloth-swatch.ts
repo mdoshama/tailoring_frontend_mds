@@ -4,7 +4,7 @@ import { clothMaterial, liningMaterial } from '../render/jacket-scene';
 import { canPaintCloth, paintCloth } from '../render/swatch-painter';
 
 let nextId = 0;
-const TILE: Record<Weave, number> = { solid: 8, twill: 5, pinstripe: 20, chalkstripe: 28, herringbone: 16, windowpane: 36, birdseye: 5, fleck: 26, linen: 4 };
+const TILE: Record<Weave, number> = { solid: 8, twill: 5, pinstripe: 20, chalkstripe: 28, herringbone: 16, windowpane: 36, birdseye: 5, fleck: 26, linen: 4, poplin: 4, oxford: 6, endonend: 4, bengal: 14, gingham: 24 };
 
 export interface SwatchLike { base: string; accent: string; pattern: Weave | 'stripe' | 'dot'; grain?: readonly [number, number, number]; thumb?: string }
 

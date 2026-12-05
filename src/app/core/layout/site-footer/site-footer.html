@@ -1,10 +1,13 @@
 <footer class="footer">
   <div class="footer__inner">
-    <p class="footer__note">
-      All prices are in US dollars. Prices shown are starting prices. Final price depends on cloth and options chosen. Delivery times vary by garment.
-    </p>
+    <div class="footer__top">
+      <div class="footer__brand">
+        <a class="footer__logo" routerLink="/">MDs <span>Bespoke Tailor</span></a>
+        <p>Design it online. Cut by hand. Fitted to you.</p>
+        <a class="footer__mail" [href]="'mailto:' + site.email">{{ site.email }}</a>
+        @if (site.phone) { <a class="footer__mail" [href]="telUrl">{{ site.phone }}</a> }
+      </div>
 
-    <div class="footer__columns">
       @for (column of columns; track column.title) {
         <nav class="footer__column" [attr.aria-label]="column.title">
           <h2 class="footer__heading">{{ column.title }}</h2>
@@ -13,30 +16,24 @@
           }
         </nav>
       }
-      <div class="footer__column">
-        <h2 class="footer__heading">Visit us</h2>
-        <address class="footer__address">
-          {{ site.address.street }}<br />
-          {{ site.address.area }}<br />
-          {{ site.address.city }}, {{ site.address.country }}
-        </address>
-        <a routerLink="/contact">Opening hours &amp; directions</a>
-      </div>
+
+      <nav class="footer__column" aria-label="MDs Bespoke Tailor on social media">
+        <h2 class="footer__heading">Follow</h2>
+        @for (link of site.social; track link.label) {
+          <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+        }
+      </nav>
     </div>
 
-    <ul class="footer__social" aria-label="MDs Bespoke Tailor on social media">
-      @for (link of site.social; track link.label) {
-        <li><a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a></li>
-      }
-    </ul>
+    <p class="footer__note">
+      All prices are in US dollars. Prices shown are starting prices; the final price depends on the cloth and options you choose. Delivery times vary by garment.
+    </p>
 
     <div class="footer__legal">
       <p>
-        Copyright © {{ year }} {{ site.brandName }}. All rights reserved.<br />
-        {{ site.legalName }}
-        @if (site.registrationNumber) { · Reg. no. {{ site.registrationNumber }} }
-        @if (site.panVat) { · PAN/VAT {{ site.panVat }} }
-        · {{ address }}
+        Copyright © {{ year }} {{ site.legalName }}. All rights reserved.
+        @if (site.registrationNumber) { Reg. no. {{ site.registrationNumber }}. }
+        {{ address }}
       </p>
       <div class="footer__legal-links">
         <a routerLink="/privacy">Privacy Policy</a>

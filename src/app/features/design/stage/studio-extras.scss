@@ -1,0 +1,31 @@
+// Parts of every studio that were added after the main sheet: kept apart so that sheet stays within its size budget.
+
+// start again, at the end of the steps
+.again { flex: none; display: flex; align-items: center; gap: 6px; }
+.again__ask { font-size: 13px; color: var(--ink); }
+.again__btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid #d2d2d7; border-radius: 980px; background: #fff; color: var(--ink);
+  font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; transition: background 0.2s, border-color 0.2s;
+  &:hover { border-color: #86868b; }
+}
+.again__btn--yes { border-color: #b3261e; background: #b3261e; color: #fff; &:hover { border-color: #8f1d17; background: #8f1d17; } }
+@media (max-width: 640px) {
+  // While it asks, the question takes the whole bar so the answer is easy to tap.
+  .steps:has(.again__ask) .steps__list { display: none; }
+  .steps:has(.again__ask) { flex-wrap: wrap; padding: 8px 12px; }
+  .again:has(.again__ask) { flex-wrap: wrap; }
+}
+
+// ---------- see it worn (review) ----------
+.dummy-cta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px;
+  margin: 8px 0 20px; padding: 16px 18px; border-radius: 18px; background: var(--soft);
+  .review__h { margin: 0 0 2px; }
+  .fine { margin: 0; }
+}
+
+/* A lining that has run out: still shown, but it cannot be chosen. */
+.tile:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

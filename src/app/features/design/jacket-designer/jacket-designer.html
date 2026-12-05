@@ -10,37 +10,90 @@
 
 <div class="flow" [class.flow--measure]="step().id === 'measurements' && measure().mode === 'own'">
   <!-- Where you are: every step, in order -->
-  <nav class="steps" aria-label="Design steps">
-    <ol>
-      @for (s of steps(); track s.id; let i = $index) {
-        <li>
-          <button type="button" class="steps__btn" [class.is-on]="i === stepIndex()" [class.is-done]="i !== stepIndex() && visited().has(s.id)"
-            [attr.aria-current]="i === stepIndex() ? 'step' : null" (click)="goTo(i)">
-            <span class="steps__no" aria-hidden="true">{{ i + 1 }}</span>
-            <span class="steps__name">{{ stepText[s.id].name }}</span>
+  <div class="steps">
+    <nav class="steps__list" aria-label="Design steps">
+      <ol>
+        @for (s of steps(); track s.id; let i = $index) {
+          <li>
+            <button type="button" class="steps__btn" [class.is-on]="i === stepIndex()" [class.is-done]="i !== stepIndex() && visited().has(s.id)"
+              [attr.aria-current]="i === stepIndex() ? 'step' : null" (click)="goTo(i)">
+              <span class="steps__no" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="steps__name">{{ stepText[s.id].name }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+    </nav>
+    <!-- Start the whole design again, from any step -->
+    @if (!editing()) {
+      <div class="again">
+        @if (askRestart()) {
+          <span class="again__ask" role="alert">Clear every choice and start again?</span>
+          <button type="button" class="again__btn again__btn--yes" (click)="restart()">Yes, start again</button>
+          <button type="button" class="again__btn" (click)="askRestart.set(false)">Keep my design</button>
+        } @else {
+          @if (who.wearer(); as w) {
+            <button type="button" class="again__btn again__btn--who" (click)="askWearer.set(true)" [attr.aria-label]="'Made for ' + wearerLabel[w] + '. Change'">{{ wearerLabel[w] }}</button>
+          }
+          <button type="button" class="again__btn" (click)="askRestart.set(true)">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4.2 10a5.8 5.8 0 1 0 1.9-4.3M4 3.6v3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            Start again
           </button>
-        </li>
-      }
-    </ol>
-  </nav>
+        }
+      </div>
+    }
+  </div>
 
-  <!-- The jacket (or, while measuring, where the tape goes) -->
-  <section class="stage" [attr.aria-label]="step().id === 'measurements' && measure().mode === 'own' ? 'Where to measure' : 'Your jacket'">
+  <!-- The jacket, or the piece of the suit being designed (or, while measuring, where the tape goes) -->
+  <section class="stage" [attr.aria-label]="step().id === 'measurements' && measure().mode === 'own' ? 'Where to measure' : 'Your ' + noun">
     @if (step().id === 'measurements' && measure().mode === 'own') {
       @if (activeMeasure().imageUrl; as photo) {
         <img class="stage__photo" [src]="photo" [alt]="'How to measure: ' + activeMeasure().name" />
       } @else {
         <app-measure-guide class="stage__guide" [code]="activeMeasure().code" [label]="'Where to measure: ' + activeMeasure().name" />
       }
+    } @else if (whole()) {
+      <app-garment-stage class="stage__jacket" [scene]="wholeScene()" [view]="wholeView()" [label]="'Your whole ' + noun + ', ' + wholeView() + ' view'" />
+      <div class="viewbar">
+        <div class="views" role="group" aria-label="View">
+          @for (v of wholeViews; track v.id) {
+            <button type="button" [class.is-on]="wholeView() === v.id" [attr.aria-pressed]="wholeView() === v.id" (click)="showWhole(v.id)">{{ v.label }}</button>
+          }
+        </div>
+        <ng-container [ngTemplateOutlet]="wearSwitch" />
+      </div>
+    } @else if (partStep(); as piece) {
+      <app-garment-stage class="stage__jacket" [scene]="partScene()" [view]="partView()" [focus]="partCamera()" [label]="piece.part === 'waistcoat' ? 'The waistcoat of your suit' : 'The trousers of your suit'" />
+      <div class="viewbar">
+        <div class="views" role="group" aria-label="View">
+          @for (v of partViews(); track v.id) {
+            <button type="button" [class.is-on]="partView() === v.id" [attr.aria-pressed]="partView() === v.id" (click)="showPart(v.id)">{{ v.label }}</button>
+          }
+        </div>
+        <ng-container [ngTemplateOutlet]="wearSwitch" />
+      </div>
     } @else {
       <app-jacket-stage class="stage__jacket" [design]="design()" [options]="options()" [view]="view()" [focus]="focus()" [label]="previewLabel()" />
-      <div class="views" role="group" aria-label="View">
-        @for (v of views; track v.id) {
-          <button type="button" [class.is-on]="view() === v.id" [attr.aria-pressed]="view() === v.id" (click)="show(v.id)">{{ v.label }}</button>
-        }
+      <div class="viewbar">
+        <div class="views" role="group" aria-label="View">
+          @for (v of views; track v.id) {
+            <button type="button" [class.is-on]="view() === v.id" [attr.aria-pressed]="view() === v.id" (click)="show(v.id)">{{ v.label }}</button>
+          }
+        </div>
+        <ng-container [ngTemplateOutlet]="wearSwitch" />
       </div>
     }
   </section>
+
+  <!-- A suit: look at the whole of it, or only at the piece this step is about -->
+  <ng-template #wearSwitch>
+    @if (canWear) {
+      <div class="views" role="group" aria-label="What to look at">
+        <button type="button" [class.is-on]="!whole()" [attr.aria-pressed]="!whole()" (click)="wear(false)">{{ pieceName() }}</button>
+        <button type="button" [class.is-on]="whole()" [attr.aria-pressed]="whole()" (click)="wear(true)">Whole suit</button>
+      </div>
+    }
+  </ng-template>
 
   <!-- One step at a time -->
   <section class="pane" aria-labelledby="pane-title">
@@ -56,6 +109,19 @@
         <button type="button" class="notice__btn" (click)="retry()">Try again</button>
       </div>
     }
+    <!-- Nothing is chosen for the customer. The cloth is asked for on every step; lining and buttons at the review. -->
+    @for (m of stillToChoose(); track m.key) {
+      @if (m.key === 'fabric' ? step().id !== 'fabric' : step().id === 'summary') {
+        <div class="notice" role="status">
+          @if (m.key === 'fabric') {
+            <p>No cloth chosen yet. Your design is shown as a sketch until you choose one.</p>
+          } @else {
+            <p>No {{ m.label }} chosen yet. Until you choose, {{ m.key === 'buttons' ? 'they are' : 'it is' }} shown in the colour of your cloth.</p>
+          }
+          <button type="button" class="notice__btn" (click)="goToStep(m.step)">Choose {{ m.label }}</button>
+        </div>
+      }
+    }
     @for (u of unavailable(); track u.key) {
       <div class="notice notice--warn" role="status">
         <p>The {{ u.label }} you chose is no longer available.</p>
@@ -66,63 +132,12 @@
     <div class="pane__body">
           @switch (step().id) {
             @case ('fabric') {
-              @if (catalogue.loading() && options().source === 'empty') {
-                <ul class="library library--loading" aria-label="Loading the collection">
-                  @for (i of [1, 2, 3, 4, 5, 6]; track i) { <li><span class="fab__swatch"></span></li> }
-                </ul>
-              } @else if (options().source === 'empty') {
-                <div class="empty">
-                  <h2>Our cloth collection is being prepared.</h2>
-                  <p>Visit the atelier to choose from our cloth books in person.</p>
-                  <a class="btn btn--primary" routerLink="/contact">Book a fitting</a>
-                </div>
-              } @else {
-                @if (options().brands.length > 1) {
-                  <div class="brands" role="group" aria-label="Brand">
-                    <button type="button" class="pill" [class.is-on]="!brandId()" [attr.aria-pressed]="!brandId()" (click)="brandId.set('')">All</button>
-                    @for (b of options().brands; track b.id) {
-                      <button type="button" class="pill" [class.is-on]="brandId() === b.id" [attr.aria-pressed]="brandId() === b.id" (click)="brandId.set(b.id)">{{ b.name }}</button>
-                    }
-                  </div>
-                }
-                <div class="sort" role="group" aria-label="Sort cloths">
-                  <span>Sort</span>
-                  <button type="button" class="pill" [class.is-on]="clothSort() === 'featured'" [attr.aria-pressed]="clothSort() === 'featured'" (click)="clothSort.set('featured')">Featured</button>
-                  <button type="button" class="pill" [class.is-on]="clothSort() === 'low'" [attr.aria-pressed]="clothSort() === 'low'" (click)="clothSort.set('low')">Price: low to high</button>
-                  <button type="button" class="pill" [class.is-on]="clothSort() === 'high'" [attr.aria-pressed]="clothSort() === 'high'" (click)="clothSort.set('high')">Price: high to low</button>
-                </div>
-                <ul class="library" aria-label="Cloths">
-                  @for (c of bookCloths(); track c.id) {
-                    <li>
-                      <button type="button" class="fab" [class.is-on]="c.id === design().fabric" [attr.aria-pressed]="c.id === design().fabric" (click)="set('fabric', c.id, 'front')">
-                        <app-cloth-swatch class="fab__swatch" [cloth]="c" />
-                        <span class="fab__name">{{ c.label }}</span>
-                        <span class="fab__sub">{{ c.brand }}</span>
-                        @if (clothCost(c.pricePerMetre); as cost) { <span class="fab__price">{{ usd(cost) }}</span> }
-                        @else if (c.pricePerMetre !== undefined) { <span class="fab__price">{{ usd(c.pricePerMetre) }} per metre</span> }
-                      </button>
-                    </li>
-                  }
-                </ul>
-                @if (cloth(); as c) {
-                  <div class="spec">
-                    <app-cloth-loupe class="spec__swatch" [cloth]="c" />
-                    <div>
-                      <h2 class="spec__name">{{ c.label }}</h2>
-                      <dl class="spec__list">
-                        @if (c.brand) { <div><dt>Brand</dt><dd>{{ c.brand }}</dd></div> }
-                        @if (c.collection) { <div><dt>Collection</dt><dd>{{ c.collection }}</dd></div> }
-                        <div><dt>Pattern</dt><dd>{{ c.patternName ?? c.note }}</dd></div>
-                        @if (c.colourName) { <div><dt>Colour</dt><dd>{{ c.colourName }}</dd></div> }
-                        @if (c.composition) { <div><dt>Composition</dt><dd>{{ c.composition }}</dd></div> }
-                        @if (c.weight) { <div><dt>Weight</dt><dd>{{ c.weight }}</dd></div> }
-                        @if (c.pricePerMetre !== undefined) { <div><dt>Price</dt><dd>{{ usd(c.pricePerMetre) }} per metre</dd></div> }
-                      </dl>
-                    </div>
-                  </div>
-                }
-                @if (options().source === 'sample') { <p class="fine">Development preview: sample cloths, not the shop's stock.</p> }
-              }
+              <app-cloth-shop
+                [cloths]="options().fabrics" [brands]="options().brands" [selected]="design().fabric"
+                [metres]="rule()?.clothMetres ?? null" [noun]="noun"
+                [loading]="catalogue.loading() && options().source === 'empty'" [sample]="options().source === 'sample'"
+                emptyTitle="Our cloth collection is being prepared."
+                (choose)="set('fabric', $event, 'front')" (done)="next()" />
             }
 
             @case ('structure') {
@@ -191,14 +206,14 @@
                     }
                   </ol>
                 </div>
-                <p class="fine">Use a soft tape measure over a shirt, not a jacket. Your tailor checks every number and contacts you if anything looks unusual.</p>
+                <p class="fine">Use a soft tape measure over a shirt and thin trousers, not a jacket. Your tailor checks every number and contacts you if anything looks unusual.</p>
               } @else {
                 <p class="mode__say">In store, at home or by video. Nothing to enter now: after you order, your tailor contacts you to arrange the fitting, and nothing is cut until it is done.</p>
               }
             }
 
             @case ('summary') {
-              <h2 class="review__h">Your jacket</h2>
+              <h2 class="review__h">Your {{ noun }}</h2>
               <dl class="review">
                 @for (row of summary(); track row.label) {
                   <div>
@@ -208,6 +223,16 @@
                   </div>
                 }
               </dl>
+
+              @if (canSpin) {
+                <div class="dummy-cta">
+                  <div>
+                    <h2 class="review__h">See it all round</h2>
+                    <p class="fine">{{ kind.pieces.length ? 'Every piece side by side, turning' : 'Your jacket turning' }} to show the front, side and back.</p>
+                  </div>
+                  <button type="button" class="btn btn--secondary" (click)="openSpin()">Open the preview</button>
+                </div>
+              }
 
               <h2 class="review__h">Your bill</h2>
               @if (quote().total !== null) {
@@ -231,7 +256,7 @@
                         @if (payOptions().cash) {
                           <button type="button" role="radio" class="payby__opt" [class.is-on]="payBy() === 'cash'" [attr.aria-checked]="payBy() === 'cash'" (click)="payBy.set('cash')">
                             <span class="payby__name">Cash on delivery</span>
-                            <span class="payby__say">Place the order now and pay {{ priceText() }} in cash when your jacket arrives.</span>
+                            <span class="payby__say">Place the order now and pay {{ priceText() }} in cash when your {{ noun }} arrives.</span>
                           </button>
                         }
                         @if (payOptions().card) {
@@ -290,7 +315,7 @@
                     @if (alreadyPlaced()) {
                       <li><b>Your tailor sees the change.</b> The order keeps its number and its place, and the change is noted in its history.</li>
                     } @else if (payBy() === 'cash') {
-                      <li><b>Nothing to pay today.</b> You pay in cash when your jacket is delivered.</li>
+                      <li><b>Nothing to pay today.</b> You pay in cash when your {{ noun }} is delivered.</li>
                       <li><b>Change your mind freely.</b> You can change or cancel the order from your account until your tailor confirms it.</li>
                     } @else {
                       <li><b>Secure payment by Stripe.</b> You pay on Stripe's own page by card or wallet. We never see or store your card number.</li>
@@ -307,11 +332,14 @@
                   </div>
                 }
               } @else if (canSend()) {
-                <a class="btn btn--primary" [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer">Request a quote on WhatsApp</a>
+                <a class="btn btn--primary" [href]="quoteUrl()">Request a quote by email</a>
               }
               <p class="details__links"><a routerLink="/contact">Book a fitting instead</a><button type="button" (click)="reset()">Start again</button></p>
             }
 
+            @case ('trousers') { <ng-container [ngTemplateOutlet]="pieceChoices" /> }
+            @case ('trouserDetails') { <ng-container [ngTemplateOutlet]="pieceChoices" /> }
+            @case ('waistcoat') { <ng-container [ngTemplateOutlet]="pieceChoices" /> }
             @default {
               @for (group of step().groups; track group.key) {
                 @if (group.choices.length && (group.key !== 'monoThread' || design().monogram)) {
@@ -355,34 +383,31 @@
                     } @else if (group.key === 'lining') {
                       <div class="tiles">
                         @for (l of options().linings; track l.id) {
-                          <button type="button" class="tile" [class.is-on]="design().lining === l.id" [attr.aria-pressed]="design().lining === l.id" (click)="set('lining', l.id, 'inside')">
+                          <button type="button" class="tile" [class.is-on]="design().lining === l.id" [attr.aria-pressed]="design().lining === l.id" [disabled]="liningOut(l) && design().lining !== l.id" (click)="set('lining', l.id, 'inside')">
                             <app-cloth-swatch class="tile__photo tile__photo--square" [cloth]="l" />
                             <span class="tile__label">{{ l.label }}</span>
-                            @if (extra(liningCost(l.pricePerMetre)); as tag) { <span class="tile__sub" [class.tile__sub--free]="!l.pricePerMetre">{{ tag }}</span> }
+                            @if (liningOut(l)) { <span class="tile__sub">Sold out</span> }
+                            @else if (extra(liningCost(l.pricePerMetre)); as tag) { <span class="tile__sub" [class.tile__sub--free]="!l.pricePerMetre">{{ tag }}</span> }
                           </button>
                         }
                       </div>
-                    } @else if (group.key === 'thread' || group.key === 'monoThread') {
-                      <div class="dots">
-                        @for (t of group.choices; track t.id) {
-                          <button type="button" class="dot" [class.is-on]="design()[group.key] === t.id" [attr.aria-pressed]="design()[group.key] === t.id"
-                            [attr.aria-label]="t.label + ', ' + extra(t.price ?? 0)" (click)="choose(group, t.id)">
-                            <span class="dot__swatch" [style.background]="t.swatch || (cloth()?.edge ?? '#555')" [class.dot__swatch--tonal]="!t.swatch"></span>
-                            <span class="dot__name">{{ t.label }}</span>
-                            <span class="dot__price" [class.tile__sub--free]="!t.price">{{ extra(t.price ?? 0) }}</span>
-                          </button>
-                        }
-                      </div>
-                    } @else if (group.key === 'piping') {
+                    } @else if (group.key === 'thread' || group.key === 'monoThread' || group.key === 'piping') {
+                      @let own = isCustom(group);
                       <div class="dots dots--many">
-                        @for (c of group.choices; track c.id) {
-                          <button type="button" class="dot" [class.is-on]="design().piping === c.id" [attr.aria-pressed]="design().piping === c.id" (click)="choose(group, c.id)">
-                            <span class="dot__swatch" [style.background]="c.swatch || lining()?.base || '#555'"></span>
-                            <span class="dot__name">{{ c.label }}</span>
+                        @for (t of group.choices; track t.id) {
+                          <button type="button" class="dot" [class.is-on]="design()[group.key] === t.id" [attr.aria-pressed]="design()[group.key] === t.id" (click)="choose(group, t.id)">
+                            <span class="dot__swatch" [style.background]="swatchOf(group, t)" [class.dot__swatch--tonal]="!t.swatch"></span>
+                            <span class="dot__name">{{ t.label }}</span>
                           </button>
                         }
+                        <label class="dot dot--any" [class.is-on]="own">
+                          <span class="dot__swatch dot__swatch--any" [style.background]="own ? design()[group.key] : null">
+                            <input #any type="color" [value]="pickerValue(group)" [attr.aria-label]="group.title + ': choose any colour'" (input)="setColour(group, any.value)" />
+                          </span>
+                          <span class="dot__name">{{ own ? design()[group.key].toUpperCase() : 'Any colour' }}</span>
+                        </label>
                       </div>
-                      <p class="group__hint">{{ group.hint }}</p>
+                      <p class="group__hint">{{ group.key === 'piping' ? group.hint : 'Included in the price.' }} Choose “Any colour” to pick exactly the shade you want.</p>
                     } @else {
                       <div class="pills">
                         @for (c of group.choices; track c.id) {
@@ -400,7 +425,7 @@
                     <legend class="group__title">Monogram</legend>
                     <input #mono class="field" type="text" maxlength="12" autocomplete="off" placeholder="Your initials" aria-label="Monogram, up to 12 characters"
                       [value]="design().monogram" (input)="setMonogram(mono.value)" />
-                    <p class="group__hint">Embroidered inside, above the left pocket. Up to 12 letters, numbers and . & -@if (!options().monoThreads.length) {, sewn in gold thread}. Leave it empty for no monogram.</p>
+                    <p class="group__hint">Embroidered inside, above the left pocket. Up to 12 letters, numbers and . & - in any thread colour you like. Leave it empty for no monogram.</p>
                   </fieldset>
                 }
               }
@@ -420,19 +445,21 @@
     @if (billOpen()) {
       <div class="bar__sheet" id="bill-sheet">
         <h2>Your bill so far</h2>
-        @if (quote().lines.length) {
+        @if (billLines().length) {
           <div class="bill">
-            @for (l of quote().lines; track l.label) { <div><span>{{ l.label }}</span><span>{{ amount(l.amount) }}</span></div> }
-            <div class="bill__total"><span>Total</span><span>{{ priceText() ?? 'Confirmed by your tailor' }}</span></div>
+            @for (l of billLines(); track l.label) { <div><span>{{ l.label }}</span><span>{{ l.value }}</span></div> }
+            <div class="bill__total"><span>Total</span><span>{{ billTotal() }}</span></div>
           </div>
+        } @else {
+          <p class="fine">Choose a cloth and your bill starts here.</p>
         }
         <p class="fine">Style choices such as lapels, pockets and vents are included. Prices are in US dollars.</p>
       </div>
     }
     <div class="bar__inner">
       <button type="button" class="bar__total" [attr.aria-expanded]="billOpen()" aria-controls="bill-sheet" (click)="billOpen.set(!billOpen())">
-        <span class="bar__label">Your jacket</span>
-        <span class="bar__price" aria-live="polite">{{ priceText() ?? (options().source === 'empty' ? '' : 'Price confirmed by your tailor') }}</span>
+        <span class="bar__label">Your {{ noun }}</span>
+        <span class="bar__price" aria-live="polite">{{ barText() }}</span>
         <span class="bar__more">{{ billOpen() ? 'Hide bill' : 'See bill' }}</span>
       </button>
       <div class="bar__nav">
@@ -476,4 +503,64 @@
       </ul>
     </div>
   </div>
+}
+
+<!-- The choices for a suit's trousers or waistcoat: the same tiles, switches and notes as the jacket's own. -->
+<ng-template #pieceChoices>
+  @if (partStep(); as piece) {
+    @for (group of piece.groups; track group.key) {
+      @if (partShown(piece.part, group)) {
+        <fieldset class="group">
+          <legend class="group__title">{{ group.title }}</legend>
+          @if (group.toggle) {
+            <button type="button" role="switch" class="switch" [attr.aria-checked]="partValue(piece.part, group.key) === 'yes'" [attr.aria-label]="group.title"
+              [disabled]="!!partBlocked(piece.part, group.key, 'yes')" (click)="togglePart(piece.part, group)">
+              <span class="switch__text">{{ group.hint }}</span>
+              <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+            </button>
+          } @else if (group.picture; as pic) {
+            <div class="tiles">
+              @for (c of group.choices; track c.id) {
+                @let why = partBlocked(piece.part, group.key, c.id);
+                <button type="button" class="tile" [class.is-on]="partValue(piece.part, group.key) === c.id" [attr.aria-pressed]="partValue(piece.part, group.key) === c.id"
+                  [disabled]="!!why" [attr.title]="why ?? c.hint ?? null" (click)="choosePart(piece.part, group, c.id)">
+                  @if (piece.part === 'waistcoat') {
+                    <app-waistcoat-preview class="tile__art" [design]="waistcoatWith(group.key, c.id)" [options]="waistcoatStock()" [view]="pic.view === 'back' ? 'back' : 'front'" [box]="pic.box" [label]="c.label" />
+                  } @else {
+                    <app-trouser-preview class="tile__art" [design]="trousersWith(group.key, c.id)" [options]="trouserStock()" [view]="pic.view" [box]="pic.box" [label]="c.label" />
+                  }
+                  <span class="tile__label">{{ c.label }}</span>
+                </button>
+              }
+            </div>
+            @if (partHint(piece.part, group); as hint) { <p class="group__hint">{{ hint }}</p> }
+          } @else {
+            <div class="pills">
+              @for (c of group.choices; track c.id) {
+                <button type="button" class="pill" [class.is-on]="partValue(piece.part, group.key) === c.id" [attr.aria-pressed]="partValue(piece.part, group.key) === c.id"
+                  [attr.title]="c.hint ?? null" (click)="choosePart(piece.part, group, c.id)">{{ c.label }}</button>
+              }
+            </div>
+            @if (partHint(piece.part, group); as hint) { <p class="group__hint">{{ hint }}</p> }
+          }
+          @for (note of partNotes(piece.part, group.key); track note) { <p class="group__rule">{{ note }}</p> }
+        </fieldset>
+      }
+    }
+    @if (piece.part === 'waistcoat') {
+      <p class="fine">The waistcoat takes the suit's cloth, buttons, buttonhole thread and lining. For one in a different cloth, order it on its own in the waistcoat studio.</p>
+    } @else if (kind.pieces.includes('waistcoat')) {
+      <p class="fine">Under a waistcoat, a mid or high rise with side adjusters or tabs sits best: the waistcoat must cover the waistband, and a belt makes a bulge beneath it.</p>
+    }
+  }
+</ng-template>
+
+<!-- The finished design, every piece side by side, turning -->
+@if (spin(); as s) {
+  <app-spin-view [pieces]="s.pieces" [photos]="s.photos" [chosen]="s.chosen" [noun]="noun" (closed)="spin.set(null)" />
+}
+
+<!-- Who it is for: asked before anything else -->
+@if ((!who.wearer() && !editing()) || askWearer()) {
+  <app-wearer-gate (chosen)="chooseWearer($event)" />
 }

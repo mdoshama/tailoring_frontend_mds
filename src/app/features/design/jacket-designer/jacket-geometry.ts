@@ -43,6 +43,7 @@ export interface Geo {
   /** Surgeon's cuffs only: the vent line on both sleeves, and the gap where the left one stands open (mirror it for the right). */
   cuffVent: string;
   cuffOpen: string;
+  /** The lapel buttonhole. Empty on a shawl lapel, which has none. */
   lapelHole: string;
   /** What shows through the open neck of a jacket with nobody in it: the inside of the back and of the collar. */
   neck: { lining: string; band: string; roll: string; seam: string; /** The collar as seen from behind, and the line where it rolls. */ backCollar: string; backCrease: string };
@@ -102,8 +103,8 @@ export interface InsideGeo {
    */
   jigger: { button: Mark; hole: Keyhole } | null;
   vent: string;
-  /** The monogram is embroidered on the cloth of the left front, directly above the inside pocket: centre x, baseline y and the widest it may be. */
-  monogram: { x: number; y: number; width: number };
+  /** The monogram is embroidered on the cloth of the left front, directly above the inside pocket: centre x, baseline y, the widest it may be and the height of its letters. */
+  monogram: { x: number; y: number; width: number; size: number };
   /** The maker's label, under the collar at the back of the neck. */
   label: { x: number; y: number; w: number; h: number };
 }
@@ -252,7 +253,7 @@ export function buildGeometry(d: JacketDesign): Geo {
     crease: `M${sx - 13},322 q22,11 48,3 M${sx - 9},300 q16,6 36,3`,
     darts: `M${hipX[0] + 4},${db ? 262 : 258} L${hipX[0]},${py - 4} M${hipX[1] - 4},${db ? 262 : 258} L${hipX[1]},${py - 4}`,
     hip, buttons, cuffHoles, keyholes, cuffVent, cuffOpen,
-    lapelHole: d.lapel === 'peak'
+    lapelHole: d.lapel === 'shawl' ? '' : d.lapel === 'peak'
       ? `M${n(right.tipX - 16)},${n(right.tipY + 12)} L${n(right.tipX - 29)},${n(right.tipY + 7)}`
       : `M${n(right.tipX - 10)},${n(right.tipY + 10)} L${n(right.tipX - 25)},${n(right.tipY + 3)}`,
     neck: {
@@ -307,7 +308,7 @@ function buildInside(d: JacketDesign, hem: number, rows: number[]): InsideGeo {
     buttonStays: fasten.map((r) => ({ x: edge(r) + 15, y: r, r: 1.5 })),
     jigger: db ? { button: { x: edge(fasten[0]) + 34, y: fasten[0], r: 2.6 }, hole: { x: 600 - edge(fasten[0]) - 10, y: fasten[0], dir: -1, length: 12, open: true } } : null,
     vent: d.vents === 'side' ? `M225,${y - 118} V${y} M375,${y - 118} V${y}` : d.vents === 'centre' ? `M300,${y - 124} V${y + 4}` : '',
-    monogram: { x: 191, y: 266, width: 48 },
+    monogram: { x: 191, y: 267, width: 60, size: 15 },
     label: { x: 277, y: 127, w: 46, h: 15 },
   };
 }

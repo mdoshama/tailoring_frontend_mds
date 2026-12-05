@@ -1,0 +1,134 @@
+<svg [attr.viewBox]="box()" role="img" [attr.aria-label]="label()">
+  <defs>
+    <pattern [attr.id]="uid + '-fabric'" patternUnits="userSpaceOnUse" [attr.width]="tile()" [attr.height]="tile()">
+      <rect [attr.width]="tile()" [attr.height]="tile()" [attr.fill]="cloth().base" />
+      @if (cloth().photo; as photo) {
+        <image [attr.href]="photo" [attr.width]="tile()" [attr.height]="tile()" preserveAspectRatio="xMidYMid slice" />
+      } @else {
+        @switch (cloth().pattern) {
+          @case ('oxford') { <path d="M0,0 h2 v2 h-2 Z M2,2 h2 v2 h-2 Z" [attr.fill]="cloth().accent" opacity="0.55" /> }
+          @case ('endonend') { <path d="M0.75,0 V3 M0,2.25 H3" [attr.stroke]="cloth().accent" stroke-width="0.8" opacity="0.6" /> }
+          @case ('bengal') { <rect width="4" height="8" [attr.fill]="cloth().accent" /> }
+          @case ('gingham') {
+            <rect width="12" height="12" [attr.fill]="cloth().accent" />
+            <rect width="6" height="12" [attr.fill]="cloth().base" opacity="0.55" /><rect width="12" height="6" [attr.fill]="cloth().base" opacity="0.55" />
+          }
+          @case ('twill') { <path d="M-1,6 L6,-1" [attr.stroke]="cloth().accent" stroke-width="0.8" /> }
+          @case ('herringbone') { <path d="M0,6 L6,0 M0,12 L6,6 M6,0 L12,6 M6,6 L12,12" [attr.stroke]="cloth().accent" stroke-width="0.8" fill="none" /> }
+          @case ('linen') { <path d="M0,2 H4 M2,0 V4" [attr.stroke]="cloth().accent" stroke-width="0.5" opacity="0.6" /> }
+        }
+      }
+    </pattern>
+    <!-- The body turns away from the light towards each side seam. -->
+    <linearGradient [attr.id]="uid + '-round'" gradientUnits="userSpaceOnUse" x1="170" x2="430" y1="0" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity="0.2" /><stop offset="0.2" stop-color="#000" stop-opacity="0" />
+      <stop offset="0.8" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity="0.2" />
+    </linearGradient>
+    <linearGradient [attr.id]="uid + '-arm'" gradientUnits="userSpaceOnUse" x1="100" x2="186" y1="0" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity="0.2" /><stop offset="0.4" stop-color="#000" stop-opacity="0" />
+      <stop offset="0.7" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity="0.16" />
+    </linearGradient>
+    <filter [attr.id]="uid + '-soft'" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.8" /></filter>
+  </defs>
+
+  <g [attr.fill]="fabric" [attr.stroke]="cloth().edge" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round">
+    @if (view() === 'back') {
+      <path [attr.d]="geo().bodyBack" />
+      <path [attr.d]="geo().bodyBack" [attr.fill]="url('round')" stroke="none" />
+      <path [attr.d]="geo().back.pleats" fill="none" stroke-width="5" stroke="#000" opacity="0.1" />
+      <g fill="none" stroke-width="0.8">
+        <path [attr.d]="geo().back.pleats" /><path [attr.d]="geo().back.darts" /><path [attr.d]="geo().hemStitch" opacity="0.6" />
+      </g>
+      <path [attr.d]="geo().back.yoke" fill="#000" stroke="none" opacity="0.25" transform="translate(0 2.5)" [attr.filter]="url('soft')" />
+      <path [attr.d]="geo().back.yoke" />
+      <path [attr.d]="geo().back.yokeSeam" fill="none" stroke-width="0.7" />
+      <path [attr.d]="geo().collar.back" fill="#000" stroke="none" opacity="0.3" transform="translate(0 3)" [attr.filter]="url('soft')" />
+      <path [attr.d]="geo().collar.back" [attr.fill]="trim()" />
+      <path [attr.d]="geo().collar.backCrease" fill="none" stroke-width="0.6" opacity="0.7" />
+    } @else {
+      <path [attr.d]="geo().collar.inside" stroke="none" />
+      <path [attr.d]="geo().collar.inside" fill="#000" stroke="none" opacity="0.26" />
+      <path [attr.d]="geo().collar.insideBand" [attr.fill]="trim()" />
+      <path [attr.d]="geo().collar.insideBand" fill="#000" stroke="none" opacity="0.12" />
+      <path [attr.d]="geo().body" />
+      <path [attr.d]="geo().body" [attr.fill]="url('round')" stroke="none" />
+      <g fill="none" stroke-width="0.7">
+        <path [attr.d]="geo().yokeFront" /><path [attr.d]="geo().yokeFront" transform="translate(600 0) scale(-1 1)" />
+        <path [attr.d]="geo().hemStitch" opacity="0.6" /><path [attr.d]="geo().frontEdge" stroke-width="1" />
+      </g>
+      @if (geo().pocket) {
+        <path [attr.d]="geo().pocket" fill="#000" stroke="none" opacity="0.28" transform="translate(0 2)" [attr.filter]="url('soft')" />
+        <path [attr.d]="geo().pocket" />
+        <path [attr.d]="geo().pocketHem" fill="none" stroke-width="0.6" />
+      }
+      @if (geo().placket) {
+        <path [attr.d]="geo().placket" />
+        <path [attr.d]="geo().placketStitch" fill="none" stroke-width="0.5" opacity="0.7" />
+      }
+      @for (h of geo().holes; track $index) {
+        <rect [attr.x]="h.upright ? h.x - 0.9 : h.x - h.length / 2" [attr.y]="h.upright ? h.y - h.length / 2 : h.y - 0.9"
+          [attr.width]="h.upright ? 1.8 : h.length" [attr.height]="h.upright ? h.length : 1.8" rx="0.9" [attr.fill]="thread()" stroke="none" />
+      }
+      <path [attr.d]="geo().collar.stand" [attr.fill]="trim()" />
+      <path [attr.d]="geo().collar.standStitch" fill="none" stroke-width="0.5" opacity="0.7" />
+      @if (geo().collar.standTop) {
+        <path [attr.d]="geo().collar.standTop" fill="#000" stroke="none" opacity="0.3" transform="translate(-1.5 1.5)" [attr.filter]="url('soft')" />
+        <path [attr.d]="geo().collar.standTop" [attr.fill]="trim()" />
+        <path [attr.d]="geo().collar.standTopStitch" fill="none" stroke-width="0.5" opacity="0.7" />
+      }
+      @if (geo().collar.leaf) {
+        @for (side of sides; track $index) {
+          <g [attr.transform]="side">
+            <path [attr.d]="geo().collar.leaf" fill="#000" stroke="none" opacity="0.32" transform="translate(1.5 3.5)" [attr.filter]="url('soft')" />
+            <path [attr.d]="geo().collar.leaf" [attr.fill]="trim()" />
+            <path [attr.d]="geo().collar.stitch" fill="none" stroke-width="0.5" opacity="0.7" />
+          </g>
+        }
+      }
+    }
+
+    @for (side of sides; track $index) {
+      <g [attr.transform]="side">
+        <path [attr.d]="geo().sleeve" fill="#000" stroke="none" opacity="0.3" transform="translate(3 2)" [attr.filter]="url('soft')" />
+        <path [attr.d]="geo().sleeve" />
+        <path [attr.d]="geo().sleeve" [attr.fill]="url('arm')" stroke="none" />
+        <g fill="none" stroke-width="0.7"><path [attr.d]="geo().sleeveHem" /><path [attr.d]="geo().sleevePleats" /></g>
+        @if (geo().cuff.band) {
+          @if (view() === 'back') { <path [attr.d]="geo().cuff.gauntlet" fill="none" stroke-width="0.8" /> }
+          <path [attr.d]="geo().cuff.band" [attr.fill]="trim()" />
+          <path [attr.d]="geo().cuff.stitch" fill="none" stroke-width="0.45" opacity="0.7" />
+          @if (geo().cuff.turnBack) {
+            <path [attr.d]="geo().cuff.turnBack" fill="#000" stroke="none" opacity="0.25" transform="translate(0 2)" [attr.filter]="url('soft')" />
+            <path [attr.d]="geo().cuff.turnBack" [attr.fill]="trim()" />
+          }
+          @if (view() !== 'back') {
+            <path [attr.d]="geo().cuff.edge" fill="none" stroke-width="0.9" />
+            @for (h of geo().cuff.linkHoles; track $index) {
+              <rect [attr.x]="h.x - h.length / 2" [attr.y]="h.y - 0.9" [attr.width]="h.length" height="1.8" rx="0.9" [attr.fill]="thread()" stroke="none" />
+            }
+          }
+        }
+      </g>
+    }
+  </g>
+
+  <g [attr.fill]="button().base ?? '#f1efe9'" [attr.stroke]="button().rim" stroke-width="0.7">
+    @if (view() === 'back') {
+      @if (geo().cuff.gauntletButton; as b) {
+        <circle [attr.cx]="b.x" [attr.cy]="b.y" [attr.r]="b.r" /><circle [attr.cx]="600 - b.x" [attr.cy]="b.y" [attr.r]="b.r" />
+      }
+    } @else {
+      @for (b of geo().buttons; track $index) { <circle [attr.cx]="b.x" [attr.cy]="b.y" [attr.r]="b.r" /> }
+      @for (b of cuffButtons(); track $index) { <circle [attr.cx]="b.x" [attr.cy]="b.y" [attr.r]="b.r" /> }
+      @if (geo().collar.pointButton; as b) {
+        <circle [attr.cx]="b.x" [attr.cy]="b.y" [attr.r]="b.r" /><circle [attr.cx]="600 - b.x" [attr.cy]="b.y" [attr.r]="b.r" />
+      }
+    }
+  </g>
+  @if (view() !== 'back' && geo().monogram; as m) {
+    @if (lettering().text; as text) {
+      <text [attr.x]="m.x" [attr.y]="m.y" text-anchor="middle" [attr.font-size]="m.size" [attr.font-family]="lettering().family"
+        [attr.font-style]="lettering().italic ? 'italic' : null" [attr.fill]="monoColour()">{{ text }}</text>
+    }
+  }
+</svg>

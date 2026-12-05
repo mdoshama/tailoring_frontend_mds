@@ -1,0 +1,416 @@
+<!-- Shared button shading, used by the button pictures below. -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="mds-btn-shine" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.5" /><stop offset="0.6" stop-color="#fff" stop-opacity="0" />
+      <stop offset="1" stop-color="#000" stop-opacity="0.28" />
+    </radialGradient>
+  </defs>
+</svg>
+
+<div class="flow" [class.flow--measure]="step().id === 'measurements' && measure().mode === 'own'">
+  <!-- Where you are: every step, in order -->
+  <div class="steps">
+    <nav class="steps__list" aria-label="Design steps">
+      <ol>
+        @for (s of steps(); track s.id; let i = $index) {
+          <li>
+            <button type="button" class="steps__btn" [class.is-on]="i === stepIndex()" [class.is-done]="i !== stepIndex() && visited().has(s.id)"
+              [attr.aria-current]="i === stepIndex() ? 'step' : null" (click)="goTo(i)">
+              <span class="steps__no" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="steps__name">{{ stepText[s.id].name }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+    </nav>
+    <!-- Start the whole design again, from any step -->
+    @if (!editing()) {
+      <div class="again">
+        @if (askRestart()) {
+          <span class="again__ask" role="alert">Clear every choice and start again?</span>
+          <button type="button" class="again__btn again__btn--yes" (click)="restart()">Yes, start again</button>
+          <button type="button" class="again__btn" (click)="askRestart.set(false)">Keep my design</button>
+        } @else {
+          @if (who.wearer(); as w) {
+            <button type="button" class="again__btn again__btn--who" (click)="askWearer.set(true)" [attr.aria-label]="'Made for ' + wearerLabel[w] + '. Change'">{{ wearerLabel[w] }}</button>
+          }
+          <button type="button" class="again__btn" (click)="askRestart.set(true)">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4.2 10a5.8 5.8 0 1 0 1.9-4.3M4 3.6v3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            Start again
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- The trousers (or, while measuring, where the tape goes) -->
+  <section class="stage" [attr.aria-label]="step().id === 'measurements' && measure().mode === 'own' ? 'Where to measure' : 'Your trousers'">
+    @if (step().id === 'measurements' && measure().mode === 'own') {
+      @if (activeMeasure().imageUrl; as photo) {
+        <img class="stage__photo" [src]="photo" [alt]="'How to measure: ' + activeMeasure().name" />
+      } @else {
+        <app-measure-guide class="stage__guide" [code]="activeMeasure().code" [label]="'Where to measure: ' + activeMeasure().name" />
+      }
+    } @else {
+      <app-garment-stage class="stage__jacket" [scene]="scene()" [view]="view()" [focus]="focus()" [label]="previewLabel()">
+        @if (!webgl) { <p class="nostage">This browser cannot draw the cloth. Your choices are still saved and shown in the review.</p> }
+      </app-garment-stage>
+      <div class="views" role="group" aria-label="View">
+        @for (v of views; track v.id) {
+          <button type="button" [class.is-on]="view() === v.id" [attr.aria-pressed]="view() === v.id" (click)="show(v.id)">{{ v.label }}</button>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- One step at a time -->
+  <section class="pane" aria-labelledby="pane-title">
+    <header class="pane__head">
+      <p class="pane__eyebrow">@if (editing(); as o) { Changing order {{ o.orderNumber }} · } Step {{ stepIndex() + 1 }} of {{ steps().length }}</p>
+      <h1 class="pane__title" id="pane-title">{{ stepText[step().id].headline }}</h1>
+      <p class="pane__lede">{{ stepText[step().id].lede }}</p>
+    </header>
+
+    @if (catalogue.failed()) {
+      <div class="notice" role="alert">
+        <p>We couldn't load the collection just now.</p>
+        <button type="button" class="notice__btn" (click)="retry()">Try again</button>
+      </div>
+    }
+    <!-- Nothing is chosen for the customer. The cloth is asked for on every step; lining and buttons at the review. -->
+    @for (m of stillToChoose(); track m.key) {
+      @if (m.key === 'fabric' ? step().id !== 'fabric' : step().id === 'summary') {
+        <div class="notice" role="status">
+          @if (m.key === 'fabric') {
+            <p>No cloth chosen yet. Your design is shown as a sketch until you choose one.</p>
+          } @else {
+            <p>No {{ m.label }} chosen yet. Until you choose, {{ m.key === 'buttons' ? 'they are' : 'it is' }} shown in the colour of your cloth.</p>
+          }
+          <button type="button" class="notice__btn" (click)="goToStep(m.step)">Choose {{ m.label }}</button>
+        </div>
+      }
+    }
+    @for (u of unavailable(); track u.key) {
+      <div class="notice notice--warn" role="status">
+        <p>The {{ u.label }} you chose is no longer available.</p>
+        @if (step().id !== u.step) { <button type="button" class="notice__btn" (click)="goToStep(u.step)">Choose {{ u.label }}</button> }
+      </div>
+    }
+
+    <div class="pane__body">
+          @switch (step().id) {
+            @case ('fabric') {
+              <app-cloth-shop
+                [cloths]="options().fabrics" [brands]="options().brands" [selected]="design().fabric"
+                [metres]="options().making?.clothMetres ?? null" [noun]="'trousers'"
+                [loading]="catalogue.loading() && options().source === 'empty'" [sample]="options().source === 'sample'"
+                emptyTitle="Our cloth collection is being prepared."
+                (choose)="set('fabric', $event)" (done)="next()" />
+            }
+
+            @case ('measurements') {
+              <div class="mode" role="group" aria-label="How you would like to be measured">
+                <button type="button" [class.is-on]="measure().mode === 'own'" [attr.aria-pressed]="measure().mode === 'own'" (click)="setMeasureMode('own')">Measure myself</button>
+                <button type="button" [class.is-on]="measure().mode === 'fitting'" [attr.aria-pressed]="measure().mode === 'fitting'" (click)="setMeasureMode('fitting')">Measure me at a fitting</button>
+              </div>
+
+              @if (measure().mode === 'own') {
+                @let m = activeMeasure();
+                <div class="mcard">
+                  <div class="unit" role="group" aria-label="Unit">
+                    <button type="button" [class.is-on]="measure().unit === 'in'" [attr.aria-pressed]="measure().unit === 'in'" (click)="setUnit('in')">in</button>
+                    <button type="button" [class.is-on]="measure().unit === 'cm'" [attr.aria-pressed]="measure().unit === 'cm'" (click)="setUnit('cm')">cm</button>
+                  </div>
+                  <p class="mcard__count">{{ measureIndex() + 1 }} of {{ measureDefs().length }}</p>
+                  <h2 class="mcard__name">{{ m.name }}</h2>
+                  <p class="mcard__how">{{ m.instructions }}</p>
+                  @if (m.tip) { <p class="mcard__tip">{{ m.tip }}</p> }
+                  <label class="mcard__field">
+                    <span class="sr">{{ m.name }} in {{ measure().unit === 'in' ? 'inches' : 'centimetres' }}</span>
+                    <input #mi type="text" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="0"
+                      [value]="measure().entered[m.code] ?? ''" (input)="setMeasure(m.code, mi.value)" (keydown.enter)="next()"
+                      [attr.aria-invalid]="!!measureError(m)" aria-describedby="mcard-msg" />
+                    <span class="mcard__unit">{{ measure().unit === 'in' ? 'inches' : 'cm' }}</span>
+                  </label>
+                  <p class="mcard__msg" id="mcard-msg" role="status">{{ measureError(m) ?? '' }}</p>
+                </div>
+
+                <div class="mbar">
+                  <p class="mbar__title">Your measurements</p>
+                  <ol class="mlist" aria-label="Measurements">
+                    @for (d of measureDefs(); track d.code; let i = $index) {
+                      <li>
+                        <button type="button" class="mlist__btn" [class.is-on]="i === measureIndex()" [class.is-done]="measured(d)" [class.is-bad]="!!measureError(d)"
+                          [attr.aria-current]="i === measureIndex() ? 'step' : null" (click)="goMeasure(i)">
+                          <span class="mlist__name">{{ d.name }}</span>
+                          <span class="mlist__value">{{ measured(d) ? measure().entered[d.code] + ' ' + measure().unit : '—' }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ol>
+                </div>
+                <p class="fine">Use a soft tape measure over thin trousers or underwear, standing straight without shoes. Your tailor checks every number and contacts you if anything looks unusual.</p>
+              } @else {
+                <p class="mode__say">In store, at home or by video. Nothing to enter now: after you order, your tailor contacts you to arrange the fitting, and nothing is cut until it is done.</p>
+              }
+            }
+
+
+            @case ('summary') {
+              <h2 class="review__h">Your trousers</h2>
+              <dl class="review">
+                @for (row of summary(); track row.label) {
+                  <div>
+                    <dt>{{ row.label }}</dt>
+                    <dd>{{ row.value }}</dd>
+                    <button type="button" class="review__edit" (click)="goToStep(row.step)" [attr.aria-label]="'Change ' + row.label">Change</button>
+                  </div>
+                }
+              </dl>
+
+              <h2 class="review__h">How many?</h2>
+              <div class="qty">
+                <button type="button" class="qty__btn" (click)="setQuantity(count() - 1)" [disabled]="count() <= 1" aria-label="One fewer">−</button>
+                <span class="qty__n" aria-live="polite">{{ count() }}</span>
+                <button type="button" class="qty__btn" (click)="setQuantity(count() + 1)" [disabled]="count() >= maxQuantity" aria-label="One more">+</button>
+                <span class="qty__say">{{ count() === 1 ? 'One pair' : count() + ' pairs, all to this design' }}@if (eachText(); as each) { · {{ each }} each }</span>
+              </div>
+              <p class="fine">For a first pair it is wise to order one, check the fit, then order more to the same pattern.</p>
+
+              @if (canSpin) {
+                <div class="dummy-cta">
+                  <div>
+                    <h2 class="review__h">See it all round</h2>
+                    <p class="fine">Your trousers turning to show the front, side and back.</p>
+                  </div>
+                  <button type="button" class="btn btn--secondary" (click)="openSpin()">Open the preview</button>
+                </div>
+              }
+
+              <h2 class="review__h">Your bill</h2>
+              @if (quote().total !== null) {
+                <div class="bill">
+                  @for (l of quote().lines; track l.label) { <div><span>{{ l.label }}</span><span>{{ amount(l.amount) }}</span></div> }
+                  <div><span>Delivery</span><span>Free</span></div>
+                  <div><span>Sales tax</span><span>{{ payBy() === 'card' && !alreadyPlaced() ? 'Worked out at payment' : 'Confirmed by your tailor' }}</span></div>
+                  <div class="bill__total"><span>Subtotal</span><span>{{ priceText() }}</span></div>
+                </div>
+                <p class="fine">In US dollars. Any sales tax depends on your delivery address.</p>
+              } @else {
+                <p class="fine">Trouser prices are not set yet, so this design cannot be ordered online for now. Book a fitting and your tailor will price it for you.</p>
+              }
+
+              @if (canOrder()) {
+                @if (customer.signedIn()) {
+                  <form class="form" (submit)="$event.preventDefault(); placeOrder()" novalidate>
+                    @if (!alreadyPlaced()) {
+                      <h2 class="review__h form__wide">How would you like to pay?</h2>
+                      <div class="payby form__wide" role="radiogroup" aria-label="How to pay">
+                        @if (payOptions().cash) {
+                          <button type="button" role="radio" class="payby__opt" [class.is-on]="payBy() === 'cash'" [attr.aria-checked]="payBy() === 'cash'" (click)="payBy.set('cash')">
+                            <span class="payby__name">Cash on delivery</span>
+                            <span class="payby__say">Place the order now and pay {{ priceText() }} in cash when your order arrives.</span>
+                          </button>
+                        }
+                        @if (payOptions().card) {
+                          <button type="button" role="radio" class="payby__opt" [class.is-on]="payBy() === 'card'" [attr.aria-checked]="payBy() === 'card'" (click)="payBy.set('card')">
+                            <span class="payby__name">Card or wallet</span>
+                            <span class="payby__say">Pay now on Stripe's secure page. Sales tax is added there for your address.</span>
+                          </button>
+                        }
+                      </div>
+
+                      @if (payBy() === 'cash') {
+                        <h2 class="review__h form__wide">Where should we deliver?</h2>
+                        <label class="form__wide">Full name
+                          <input #cn type="text" name="name" autocomplete="name" maxlength="120" [value]="contact().name" (input)="setContact('name', cn.value)" />
+                        </label>
+                        <label class="form__wide">Phone
+                          <input #cp type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="32" [value]="contact().phone" (input)="setContact('phone', cp.value)" />
+                        </label>
+                        <label class="form__wide">Delivery address
+                          <input #c1 type="text" name="address-line1" autocomplete="address-line1" maxlength="120" placeholder="Street address" [value]="contact().line1" (input)="setContact('line1', c1.value)" />
+                        </label>
+                        <label class="form__wide"><span class="sr">Apartment, suite or unit</span>
+                          <input #c2 type="text" name="address-line2" autocomplete="address-line2" maxlength="120" placeholder="Apartment, suite or unit (optional)" [value]="contact().line2" (input)="setContact('line2', c2.value)" />
+                        </label>
+                        <label>City
+                          <input #cc type="text" name="city" autocomplete="address-level2" maxlength="80" [value]="contact().city" (input)="setContact('city', cc.value)" />
+                        </label>
+                        <label>State
+                          <input #cr type="text" name="state" autocomplete="address-level1" maxlength="80" [value]="contact().region" (input)="setContact('region', cr.value)" />
+                        </label>
+                        <label>ZIP code
+                          <input #cz type="text" name="postal-code" autocomplete="postal-code" maxlength="16" [value]="contact().postalCode" (input)="setContact('postalCode', cz.value)" />
+                        </label>
+                        <label>Country
+                          <select #co name="country" autocomplete="country" (change)="setContact('country', co.value)">
+                            <option value="US" [selected]="contact().country === 'US'">United States</option>
+                            <option value="CA" [selected]="contact().country === 'CA'">Canada</option>
+                            <option value="GB" [selected]="contact().country === 'GB'">United Kingdom</option>
+                          </select>
+                        </label>
+                      }
+                    }
+
+                    <label class="form__wide">Note for your tailor (optional)
+                      <textarea #cnote name="note" rows="3" maxlength="1000" placeholder="For example: I wear my trousers with no break." [value]="note()" (input)="note.set(cnote.value)"></textarea>
+                    </label>
+                    @if (placeError()) { <p class="form__error form__wide" role="alert">{{ placeError() }}</p> }
+                    <button type="submit" class="btn btn--primary form__wide" [disabled]="placing()">
+                      @if (placing()) { Sending… }
+                      @else if (alreadyPlaced()) { Save changes to my order }
+                      @else if (payBy() === 'cash') { Place order · pay {{ priceText() }} in cash on delivery }
+                      @else { Continue to secure payment }
+                    </button>
+                  </form>
+                  <ul class="assure">
+                    @if (alreadyPlaced()) {
+                      <li><b>Your tailor sees the change.</b> The order keeps its number and its place, and the change is noted in its history.</li>
+                    } @else if (payBy() === 'cash') {
+                      <li><b>Nothing to pay today.</b> You pay in cash when your order is delivered.</li>
+                      <li><b>Change your mind freely.</b> You can change or cancel the order from your account until your tailor confirms it.</li>
+                    } @else {
+                      <li><b>Secure payment by Stripe.</b> You pay on Stripe's own page by card or wallet. We never see or store your card number.</li>
+                      <li><b>Delivery address next.</b> You enter it once, on the payment page. Delivery is free.</li>
+                    }
+                    <li><b>Checked before cutting.</b> Your tailor reviews your design and measurements and contacts you before any cloth is cut.</li>
+                  </ul>
+                  <p class="fine">Signed in as {{ customer.profile()?.email }}. Every order is kept in your account.</p>
+                } @else {
+                  <div class="signin">
+                    <h2 class="review__h">Sign in to place your order</h2>
+                    <p class="fine">We email you a six-digit code. No password. Your design is kept exactly as it is.</p>
+                    <a class="btn btn--primary" routerLink="/sign-in" [queryParams]="{ next: signInUrl() }">Sign in or create an account</a>
+                  </div>
+                }
+              }
+              <p class="details__links"><a routerLink="/contact">Book a fitting instead</a><button type="button" (click)="reset()">Start again</button></p>
+            }
+
+            @default {
+              @for (group of step().groups; track group.key) {
+                @if (shown(group)) {
+                  <fieldset class="group">
+                    <legend class="group__title">{{ group.title }}</legend>
+                    @if (group.toggle) {
+                      <button type="button" role="switch" class="switch" [attr.aria-checked]="design()[group.key] === 'yes'" [attr.aria-label]="group.title" (click)="toggle(group)">
+                        <span class="switch__text">{{ group.hint }}</span>
+                        <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                      </button>
+                    } @else if (group.key === 'buttons') {
+                      <div class="tiles">
+                        @for (b of options().buttons; track b.id) {
+                          <button type="button" class="tile tile--round" [class.is-on]="design().buttons === b.id" [attr.aria-pressed]="design().buttons === b.id" (click)="set('buttons', b.id)">
+                            @if (b.thumb) { <img class="tile__photo" [src]="b.thumb" alt="" loading="lazy" /> }
+                            @else {
+                              <svg class="tile__photo" viewBox="-12 -12 24 24" aria-hidden="true">
+                                <circle r="10" cy="0.8" fill="#000" opacity="0.18" />
+                                <circle r="10" [attr.fill]="b.base ?? '#eee'" [attr.stroke]="b.rim" stroke-width="0.6" />
+                                <circle r="10" fill="url(#mds-btn-shine)" />
+                                <circle r="6.4" fill="none" [attr.stroke]="b.rim" stroke-width="0.4" opacity="0.8" />
+                                <path d="M-2,-2 h0.01 M2,-2 h0.01 M-2,2 h0.01 M2,2 h0.01" [attr.stroke]="b.rim" stroke-width="1.6" stroke-linecap="round" />
+                              </svg>
+                            }
+                            <span class="tile__label">{{ b.label }}</span>
+                            @if (extra(b.pricePerSet); as tag) { <span class="tile__sub" [class.tile__sub--free]="!b.pricePerSet">{{ tag }}</span> }
+                          </button>
+                        }
+                      </div>
+                    } @else if (group.key === 'thread') {
+                      @let own = isCustom(group);
+                      <div class="dots dots--many">
+                        @for (t of group.choices; track t.id) {
+                          <button type="button" class="dot" [class.is-on]="design()[group.key] === t.id" [attr.aria-pressed]="design()[group.key] === t.id" (click)="choose(group, t.id)">
+                            <span class="dot__swatch" [style.background]="t.swatch || (cloth()?.edge ?? '#555')" [class.dot__swatch--tonal]="!t.swatch"></span>
+                            <span class="dot__name">{{ t.label }}</span>
+                          </button>
+                        }
+                        <label class="dot dot--any" [class.is-on]="own">
+                          <span class="dot__swatch dot__swatch--any" [style.background]="own ? design()[group.key] : null">
+                            <input #any type="color" [value]="pickerValue(group)" [attr.aria-label]="group.title + ': choose any colour'" (input)="setColour(group, any.value)" />
+                          </span>
+                          <span class="dot__name">{{ own ? design()[group.key].toUpperCase() : 'Any colour' }}</span>
+                        </label>
+                      </div>
+                      <p class="group__hint">Included in the price. Choose “Any colour” to pick exactly the shade you want.</p>
+                    } @else if (group.picture; as pic) {
+                      <div class="tiles">
+                        @for (c of group.choices; track c.id) {
+                          @let why = blocked(group.key, c.id);
+                          <button type="button" class="tile" [class.is-on]="design()[group.key] === c.id" [attr.aria-pressed]="design()[group.key] === c.id"
+                            [disabled]="!!why" [attr.title]="why ?? c.hint ?? null" (click)="choose(group, c.id)">
+                            <app-trouser-preview class="tile__art" [design]="withChoice(group.key, c.id)" [options]="options()" [view]="pic.view" [box]="pic.box" [label]="c.label" />
+                            <span class="tile__label">{{ c.label }}</span>
+                          </button>
+                        }
+                      </div>
+                      @if (selectedHint(group); as hint) { <p class="group__hint">{{ hint }}</p> }
+                    } @else {
+                      <div class="opts">
+                        @for (c of group.choices; track c.id) {
+                          @let why = blocked(group.key, c.id);
+                          <button type="button" class="opt" [class.is-on]="design()[group.key] === c.id" [attr.aria-pressed]="design()[group.key] === c.id"
+                            [disabled]="!!why" [attr.title]="why" (click)="choose(group, c.id)">
+                            <span class="opt__name">{{ c.label }}</span>
+                            @if (c.hint) { <span class="opt__hint">{{ c.hint }}</span> }
+                          </button>
+                        }
+                      </div>
+                    }
+                    @for (n of notes(group.key); track n) { <p class="group__rule">{{ n }}</p> }
+                  </fieldset>
+                }
+              }
+              @if (step().id === 'buttons' && !options().buttons.length && options().source === 'live') {
+                <p class="fine">Buttons are chosen with your tailor at the fitting.</p>
+              }
+            }
+          }
+    </div>
+  </section>
+
+  <!-- The bill: always in view, always current -->
+  <footer class="bar">
+    @if (billOpen()) {
+      <div class="bar__sheet" id="bill-sheet">
+        <h2>Your bill so far</h2>
+        @if (billLines().length) {
+          <div class="bill">
+            @for (l of billLines(); track l.label) { <div><span>{{ l.label }}</span><span>{{ l.value }}</span></div> }
+            <div class="bill__total"><span>Total</span><span>{{ billTotal() }}</span></div>
+          </div>
+        } @else {
+          <p class="fine">Choose a cloth and your bill starts here.</p>
+        }
+        <p class="fine">Every style choice is included, and so is the buttonhole thread colour. Prices are in US dollars.</p>
+      </div>
+    }
+    <div class="bar__inner">
+      <button type="button" class="bar__total" [attr.aria-expanded]="billOpen()" aria-controls="bill-sheet" (click)="billOpen.set(!billOpen())">
+        <span class="bar__label">{{ count() > 1 ? count() + ' pairs' : 'Your trousers' }}</span>
+        <span class="bar__price" aria-live="polite">{{ barText() }}</span>
+        <span class="bar__more">{{ billOpen() ? 'Hide bill' : 'See bill' }}</span>
+      </button>
+      <div class="bar__nav">
+        @if (stepIndex() > 0) { <button type="button" class="btn btn--secondary" (click)="back()">Back</button> }
+        @if (step().id !== 'summary') {
+          <button type="button" class="btn btn--primary" (click)="next()">
+            {{ step().id === 'measurements' && (measure().mode === 'fitting' || measureIndex() === measureDefs().length - 1) ? 'Review order' : 'Continue' }}
+          </button>
+        }
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- The finished design, every piece side by side, turning -->
+@if (spin(); as s) {
+  <app-spin-view [pieces]="s.pieces" [photos]="s.photos" [chosen]="s.chosen" [noun]="'trousers'" (closed)="spin.set(null)" />
+}
+
+<!-- Who it is for: asked before anything else -->
+@if ((!who.wearer() && !editing()) || askWearer()) {
+  <app-wearer-gate (chosen)="chooseWearer($event)" />
+}

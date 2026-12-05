@@ -1,53 +1,90 @@
+// Light, quiet and small, like the foot of an Apple page: links in columns, then the fine print.
 .footer {
   background: var(--color-bg-alt);
-  padding-bottom: 24px;
   font-size: 12px;
-  line-height: 1.33;
+  line-height: 1.4;
   color: var(--color-text-muted);
 }
 
 .footer__inner {
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: 0 22px;
+  padding: 44px max(22px, env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
 }
 
-.footer__note {
-  margin: 0;
-  padding: 20px 0 16px;
-  border-top: 1px solid #d2d2d7;
-}
-
-.footer__columns {
+.footer__top {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 24px;
-  padding: 20px 0;
-  border-top: 1px solid #d2d2d7;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 32px 24px;
+  padding-bottom: 32px;
+}
+
+.footer__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+
+  p {
+    margin: 0 0 6px;
+    max-width: 26ch;
+    font-size: 14px;
+    color: var(--color-text-muted);
+  }
+}
+
+.footer__logo {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+
+  span {
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.footer__mail {
+  color: #424245;
 }
 
 .footer__column {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
 
   a {
+    // A full-height row, so a thumb lands on the right link.
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
     color: #424245;
   }
 }
 
 .footer__heading {
-  margin: 0;
+  margin: 0 0 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--color-text);
+}
+
+.footer__note {
+  margin: 0;
+  padding: 16px 0;
+  border-top: 1px solid #d2d2d7;
 }
 
 .footer__legal {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 8px 24px;
   padding-top: 16px;
   border-top: 1px solid #d2d2d7;
 
@@ -58,58 +95,25 @@
 
 .footer__legal-links {
   display: flex;
-  gap: 16px;
-
-  a {
-    color: #424245;
-  }
-}
-
-.footer__address {
-  font-style: normal;
-  color: #424245;
-}
-
-.footer__social {
-  display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 0;
-  padding: 16px 0;
-  border-top: 1px solid #d2d2d7;
-  list-style: none;
+  gap: 4px 20px;
 
   a {
     color: #424245;
   }
-}
-
-// Touch-friendly link rows (WCAG 2.2 target size ≥ 24px).
-.footer__column a,
-.footer__social a,
-.footer__legal-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-}
-
-.footer__column {
-  gap: 4px;
 }
 
 @media (max-width: 833px) {
-  .footer__columns {
+  .footer__top {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 16px;
   }
 
-  .footer__column a,
-  .footer__social a,
-  .footer__legal-links a {
-    min-height: 32px;
+  .footer__brand {
+    grid-column: 1 / -1;
   }
 
-  .footer__legal {
-    flex-direction: column;
+  .footer__column a {
+    min-height: 36px;
+    font-size: 14px;
   }
 }

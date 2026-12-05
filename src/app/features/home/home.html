@@ -1,28 +1,101 @@
-<!-- Hero: the jacket itself, lit like a product film -->
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero__copy">
-    <div class="hero__copy-inner">
-      <p class="hero__eyebrow">MDs Bespoke Tailor</p>
-      <h1 class="hero__title" id="hero-title">Made for one.</h1>
-      <p class="hero__lead">Design it online. Cut by hand. Fitted to you.</p>
-      <div class="hero__actions">
-        <a class="btn btn--primary btn--large" routerLink="/design/jacket">Start designing</a>
-        <a class="hero__link" routerLink="/contact">Book a fitting ›</a>
-      </div>
-    </div>
-  </div>
-  <div class="hero__garment">
-    <app-jacket-stage class="hero__stage" [design]="heroDesign" [interactive]="false" label="Navy chalk stripe bespoke jacket on a tailor’s stand" />
-  </div>
-</section>
-
-<!-- Pick a garment -->
-<nav class="start" aria-label="Choose a garment">
-  <span class="start__label">Design a</span>
-  @for (p of products; track p.id) {
-    <a class="start__chip" [routerLink]="['/design', p.id]">{{ p.label }}</a>
+<!-- Words and buttons of a section, the same in every layout -->
+<ng-template #words let-s let-level="level">
+  @if (s.eyebrow) { <p class="sec__eyebrow">{{ s.eyebrow }}</p> }
+  @if (level === 1) {
+    <h1 class="sec__title" [id]="'sec-' + s.id">{{ s.title }}</h1>
+  } @else {
+    <h2 class="sec__title" [id]="'sec-' + s.id">{{ s.title }}</h2>
   }
-</nav>
+  @if (s.body) { <p class="sec__body">{{ s.body }}</p> }
+  @if (s.buttons.length) {
+    <div class="sec__actions">
+      @for (b of s.buttons; track b.label) {
+        <a class="btn" [class.btn--primary]="b.primary" [class.btn--secondary]="!b.primary"
+          [routerLink]="b.link.path" [queryParams]="b.link.query" [fragment]="b.link.fragment">{{ b.label }}</a>
+      }
+    </div>
+  }
+</ng-template>
+
+@if (blocks(); as page) {
+  @for (block of page; track $index; let first = $first) {
+    @if (block.kind === 'one') {
+      @let s = block.section;
+      @switch (s.layout) {
+        @case ('SPLIT') {
+          <section class="split" [class.split--flip]="block.flip" [attr.aria-labelledby]="'sec-' + s.id" appReveal>
+            <div class="split__words">
+              <ng-container [ngTemplateOutlet]="words" [ngTemplateOutletContext]="{ $implicit: s, level: first ? 1 : 2 }" />
+            </div>
+            <div class="split__picture">
+              @if (s.image; as img) {
+                <img [src]="img.url" [alt]="img.alt" [attr.width]="img.width" [attr.height]="img.height" loading="lazy" decoding="async" />
+              }
+            </div>
+          </section>
+        }
+        @default {
+          <section class="wide" [class.wide--hero]="s.layout === 'HERO'" [class.wide--photo]="!!s.image" [class.wide--light]="s.light"
+            [attr.aria-labelledby]="'sec-' + s.id">
+            @if (s.image; as img) {
+              <img class="wide__photo" [src]="img.url" [alt]="img.alt" [attr.width]="img.width" [attr.height]="img.height"
+                [attr.loading]="first ? 'eager' : 'lazy'" [attr.fetchpriority]="first ? 'high' : null" decoding="async" />
+            } @else if (s.garment === 'hero') {
+              <div class="wide__garment">
+                <app-jacket-stage class="wide__stage" [design]="heroDesign" [interactive]="false" label="Navy chalk stripe bespoke jacket on a tailor’s stand" />
+              </div>
+            }
+            <div class="wide__words">
+              <ng-container [ngTemplateOutlet]="words" [ngTemplateOutletContext]="{ $implicit: s, level: first ? 1 : 2 }" />
+            </div>
+          </section>
+          @if (first) {
+            <!-- Pick a garment -->
+            <nav class="start" aria-label="Choose a garment">
+              <span class="start__label">Design a</span>
+              @for (p of products; track p.id) {
+                <a class="start__chip" [routerLink]="['/design', p.id]">{{ p.label }}</a>
+              }
+            </nav>
+          }
+        }
+      }
+    } @else if (block.kind === 'slides') {
+      <app-home-slider [slides]="block.sections" [heading]="first" tabindex="0" />
+      @if (first) {
+        <nav class="start" aria-label="Choose a garment">
+          <span class="start__label">Design a</span>
+          @for (p of products; track p.id) {
+            <a class="start__chip" [routerLink]="['/design', p.id]">{{ p.label }}</a>
+          }
+        </nav>
+      }
+    } @else {
+      <div class="tiles" [class.tiles--odd]="block.sections.length % 2 === 1">
+        @for (s of block.sections; track s.id) {
+          <section class="tile" [class.tile--photo]="!!s.image" [class.tile--light]="s.light" [attr.aria-labelledby]="'sec-' + s.id" appReveal>
+            @if (s.image; as img) {
+              <img class="tile__photo" [src]="img.url" [alt]="img.alt" [attr.width]="img.width" [attr.height]="img.height" loading="lazy" decoding="async" />
+            }
+            <div class="tile__words">
+              <ng-container [ngTemplateOutlet]="words" [ngTemplateOutletContext]="{ $implicit: s, level: 2 }" />
+            </div>
+            @if (!s.image && s.garment) {
+              <!-- Drawn only when it is about to be seen, so the page opens fast on a phone -->
+              @defer (on viewport) {
+                <app-garment-shot class="tile__shot" [garment]="s.garment" [label]="s.title" />
+              } @placeholder {
+                <div class="tile__shot tile__shot--wait"></div>
+              }
+            }
+          </section>
+        }
+      </div>
+    }
+  }
+} @else {
+  <div class="wide wide--hero wide--wait" aria-hidden="true"></div>
+}
 
 <!-- What bespoke means here -->
 <section class="statement" aria-labelledby="statement-title">
@@ -38,34 +111,6 @@
     }
   </dl>
 </section>
-
-<!-- Full-width hero tiles -->
-@for (tile of heroTiles; track tile.id) {
-  <section appReveal class="tile tile--hero" [class.tile--dark]="tile.theme === 'dark'" [attr.aria-labelledby]="'tile-' + tile.id">
-    <h2 class="tile__title tile__title--hero" [id]="'tile-' + tile.id">{{ tile.name }}</h2>
-    <p class="tile__tagline tile__tagline--hero">{{ tile.tagline }}</p>
-    <div class="tile__actions">
-      <a class="btn btn--primary" [routerLink]="['/design', tile.id]">Design yours</a>
-      <a class="btn btn--secondary" [routerLink]="tile.secondaryPath">{{ tile.secondaryLabel }}</a>
-    </div>
-    <app-garment-shot class="tile__image tile__image--hero" [garment]="tile.id" [dark]="tile.theme === 'dark'" [label]="tile.imageAlt" />
-  </section>
-}
-
-<!-- Two-up grid -->
-<div class="tile-grid">
-  @for (tile of gridTiles; track tile.id) {
-    <section appReveal class="tile" [class.tile--dark]="tile.theme === 'dark'" [attr.aria-labelledby]="'tile-' + tile.id">
-      <h2 class="tile__title" [id]="'tile-' + tile.id">{{ tile.name }}</h2>
-      <p class="tile__tagline">{{ tile.tagline }}</p>
-      <div class="tile__actions">
-        <a class="btn btn--primary btn--small" [routerLink]="['/design', tile.id]">Design yours</a>
-        <a class="btn btn--secondary btn--small" [routerLink]="tile.secondaryPath">{{ tile.secondaryLabel }}</a>
-      </div>
-      <app-garment-shot class="tile__image" [garment]="tile.id" [dark]="tile.theme === 'dark'" [label]="tile.imageAlt" />
-    </section>
-  }
-</div>
 
 <!-- How it works -->
 <section class="process" aria-labelledby="process-title">
@@ -85,20 +130,20 @@
 <section class="shelf" aria-labelledby="cloth-title">
   <div class="shelf__header">
     <h2 class="shelf__title" id="cloth-title">Explore the cloth.</h2>
-    <a class="shelf__link" routerLink="/design/jacket">Choose cloth ›</a>
+    <a class="shelf__link" routerLink="/design/suit">Choose cloth ›</a>
   </div>
   <ul class="shelf__scroller" aria-label="Featured cloths">
     @if (liveCloths().length) {
       @for (f of liveCloths(); track f.id) {
         <li class="cloth-card cloth-card--photo">
-          <img class="cloth-card__photo" [src]="f.thumbUrl" [alt]="f.brandName + ' ' + f.name" loading="lazy" />
+          <img class="cloth-card__photo" [src]="f.thumbUrl" [alt]="f.brandName + ' ' + f.name" loading="lazy" decoding="async" />
           <p class="cloth-card__eyebrow">{{ f.brandName }}</p>
           <h3 class="cloth-card__title">{{ f.name }}</h3>
         </li>
       }
     } @else {
       @for (card of cloths; track card.title) {
-        <li class="cloth-card cloth" [class]="'cloth--' + card.cloth" [class.cloth-card--dark]="card.theme === 'dark'">
+        <li class="cloth-card cloth" [class]="'cloth--' + card.cloth" [class.cloth-card--dark]="card.dark">
           <p class="cloth-card__eyebrow">{{ card.eyebrow }}</p>
           <h3 class="cloth-card__title">{{ card.title }}</h3>
         </li>
@@ -133,9 +178,9 @@
 <!-- Closing invitation -->
 <section class="closing" aria-labelledby="closing-title">
   <h2 class="closing__title" id="closing-title" appReveal>Yours begins here.</h2>
-  <p class="closing__lead" appReveal>Design it now, or sit down with your tailor first.</p>
+  <p class="closing__lead" appReveal>Design it now, or talk to your tailor first.</p>
   <div class="closing__actions" appReveal>
-    <a class="btn btn--primary btn--large" routerLink="/design/jacket">Start designing</a>
+    <a class="btn btn--primary btn--large" routerLink="/design/suit">Design a suit</a>
     <a class="btn btn--secondary btn--large" routerLink="/contact">Book a fitting</a>
   </div>
 </section>

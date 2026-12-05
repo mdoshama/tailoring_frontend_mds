@@ -43,10 +43,9 @@ describe('toDesignOptions', () => {
     expect(o.brands.map((b) => b.id)).toEqual(['b1']);
     expect(o.linings).toEqual([]);
     expect(o.buttons).toEqual([]);
-    expect(o.threads.map((t) => t.id)).toEqual(['tonal']);
   });
 
-  it('reads jacket making prices and threads, and keeps shirt buttons out of the jacket', () => {
+  it('reads jacket making prices, and keeps shirt buttons out of the jacket', () => {
     const o = toDesignOptions({
       ...BASE,
       buttons: [{ id: 'k2', name: 'Shirt pearl', material: 'MOTHER_OF_PEARL', garment: 'SHIRT', baseColour: '#ffffff', rimColour: null, colourName: null, sizeLigne: 18, pricePerSet: 300, imageUrl: null, thumbUrl: null, description: null }],
@@ -55,14 +54,12 @@ describe('toDesignOptions', () => {
         { id: 'm2', garment: 'TROUSER', construction: 'FUSED', makingPrice: 5000, clothMetres: 1.3, liningMetres: 0.5, description: null },
       ],
       trims: [
-        { id: 't1', kind: 'BUTTONHOLE_THREAD', name: 'Gold', colour: '#c9a23f', price: 500 },
-        { id: 't2', kind: 'MONOGRAM_THREAD', name: 'Silver', colour: '#c9ccd1', price: 0 },
+        { id: 't1', kind: 'PIPING', name: 'Gold', colour: '#c9a23f', price: 500 },
+        { id: 't2', kind: 'SOMETHING_NEW', name: 'Silver', colour: '#c9ccd1', price: 0 },
       ],
     });
     expect(o.buttons).toEqual([]);
     expect(o.making).toEqual([{ construction: 'half', makingPrice: 20000, clothMetres: 1.8, liningMetres: 1.5 }]);
-    expect(o.threads.map((t) => t.id)).toEqual(['tonal', 't1']);
-    expect(o.monoThreads.map((t) => t.label)).toEqual(['Silver']);
   });
 
   it('ignores a malformed colour instead of passing it into the drawing', () => {

@@ -17,6 +17,19 @@ describe('designFromOrder', () => {
     expect(d.monogram).toBe('A.M.');
   });
 
+  it('keeps a thread of any colour, and falls back when it is not a colour', () => {
+    const d = designFromOrder(item([['thread', '#8A2433'], ['monoThread', '#0f0f0f'], ['piping', '#5B2A6E']]));
+    expect(d.thread).toBe('#8a2433');
+    expect(d.monoThread).toBe('#0f0f0f');
+    expect(d.piping).toBe('#5b2a6e');
+    // An old order stored a piping from the shop's list: it now matches the lining.
+    expect(designFromOrder(item([['piping', '00000000-0000-4000-8000-000000000002']])).piping).toBe('match');
+    const bad = designFromOrder(item([['thread', 'red;}</style>'], ['monoThread', 'url(x)']]));
+    expect(bad.thread).toBe(DEFAULT_DESIGN.thread);
+    expect(bad.monoThread).toBe(DEFAULT_DESIGN.monoThread);
+    expect(designFromOrder(item([['thread', 'tonal']])).thread).toBe('tonal');
+  });
+
   it('ignores anything the studio does not know', () => {
     const d = designFromOrder(item([['lapel', '<script>'], ['fabric', 'javascript:alert(1)'], ['nonsense', 'x']]));
     expect(d.lapel).toBe(DEFAULT_DESIGN.lapel);

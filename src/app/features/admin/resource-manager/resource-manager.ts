@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiProblem, apiUrl } from '../../../core/http/api';
 import { AdminApi } from '../admin-api.service';
 import { Field, Item, Option, ResourceKey, SCHEMAS } from '../resource-schemas';
+import { BULK_LIMIT, BulkRow, fileProblem, fromFileName, inBatches } from './bulk-rows';
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -28,7 +29,7 @@ export class ResourceManager {
   protected readonly search = signal('');
   protected readonly brandFilter = signal('');
 
-  /** null = showing the list; 'new' = adding; otherwise the id being edited. */
+  /** null = showing the list; 'new' = adding one; 'bulk' = adding many from photos; otherwise the id being edited. */
   protected readonly editing = signal<string | null>(null);
   protected readonly draft = signal<Item>({});
   protected readonly fieldErrors = signal<Record<string, string>>({});
@@ -50,6 +51,28 @@ export class ResourceManager {
     });
   });
 
+  /** What "New" was copied from, when it was started with Duplicate. */
+  protected readonly copyOf = signal('');
+  /** Photos waiting in "Add many", one item each. */
+  protected readonly rows = signal<BulkRow[]>([]);
+  protected readonly dragOver = signal(false);
+  protected readonly bulkCode = computed(() => this.schema().bulk?.code ?? null);
+  protected readonly rowsLeft = computed(() => this.rows().filter((r) => r.state !== 'done').length);
+  private nextRow = 1;
+
+  /**
+   * The fields on the form. "Add many" leaves out what differs from one item to the next: the name and
+   * book number (typed per photo), the photo, the stock count, and colours (taken from each photo).
+   */
+  protected readonly formFields = computed(() => {
+    const fields = this.schema().fields;
+    if (this.editing() !== 'bulk') {
+      return fields;
+    }
+    const own = new Set(['name', 'imageId', 'stockMetres', 'colourName', this.bulkCode() ?? '']);
+    return fields.filter((f) => !own.has(f.key) && f.type !== 'colour');
+  });
+
   protected readonly needsBrands = computed(() => this.schema().fields.some((f) => f.optionsFrom === 'brands'));
 
   constructor() {
@@ -57,6 +80,7 @@ export class ResourceManager {
       this.resource();
       untracked(() => {
         this.editing.set(null);
+        this.clearRows();
         this.search.set('');
         this.brandFilter.set('');
         this.notice.set('');
@@ -118,6 +142,129 @@ export class ResourceManager {
     this.begin('new', draft);
   }
 
+  /** Opens "New" filled in from an existing item, for the next one from the same book. The photo and stock are its own. */
+  protected duplicate(item: Item): void {
+    const draft: Item = {};
+    for (const f of this.schema().fields) {
+      draft[f.key] = item[f.key] ?? (f.type === 'checkbox' ? false : null);
+    }
+    draft['imageId'] = null;
+    if ('stockMetres' in draft) {
+      draft['stockMetres'] = null;
+    }
+    this.begin('new', draft);
+    this.copyOf.set(this.schema().primary(item));
+  }
+
+  /** Opens "Add many": the details every item shares, then one photo per item. */
+  protected startBulk(): void {
+    const draft: Item = {};
+    for (const f of this.schema().fields) {
+      draft[f.key] = f.initial ?? (f.type === 'checkbox' ? false : null);
+    }
+    if (this.resource() === 'fabrics' && this.brandFilter()) {
+      draft['brandId'] = this.brandFilter();
+    }
+    this.clearRows();
+    this.begin('bulk', draft);
+  }
+
+  protected addFiles(list: FileList | null | undefined): void {
+    const files = Array.from(list ?? []);
+    const room = BULK_LIMIT - this.rows().length;
+    const good = files.filter((f) => !fileProblem(f));
+    const taken = good.slice(0, Math.max(room, 0));
+    const skipped = files.length - good.length;
+    const over = good.length - taken.length;
+    const rows = taken.map((file): BulkRow => {
+      const read = fromFileName(file.name);
+      return { id: this.nextRow++, file, preview: URL.createObjectURL(file), name: read.name, code: this.bulkCode() ? read.code : '', imageId: null, state: 'waiting', error: '' };
+    });
+    this.rows.update((r) => [...r, ...rows]);
+    this.formError.set([
+      skipped ? `${skipped} file${skipped === 1 ? ' was' : 's were'} left out: only JPEG or PNG pictures up to 8 MB can be added.` : '',
+      over ? `Only ${BULK_LIMIT} photos can be added in one go; ${over} were left out. Add them next.` : '',
+    ].filter(Boolean).join(' '));
+  }
+
+  protected onPick(input: HTMLInputElement): void {
+    this.addFiles(input.files);
+    input.value = '';
+  }
+
+  protected onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragOver.set(false);
+    if (!this.saving()) {
+      this.addFiles(event.dataTransfer?.files);
+    }
+  }
+
+  protected setRow(id: number, change: Partial<BulkRow>): void {
+    this.rows.update((rows) => rows.map((r) => (r.id === id ? { ...r, ...change } : r)));
+  }
+
+  protected dropRow(row: BulkRow): void {
+    URL.revokeObjectURL(row.preview);
+    this.rows.update((rows) => rows.filter((r) => r.id !== row.id));
+  }
+
+  private clearRows(): void {
+    this.rows().forEach((r) => URL.revokeObjectURL(r.preview));
+    this.rows.set([]);
+  }
+
+  /** Uploads each photo and adds its item, three at a time. Whatever fails stays in the list to be tried again. */
+  private async saveBulk(): Promise<void> {
+    const errors = this.validate();
+    this.fieldErrors.set(errors);
+    const waiting = this.rows().filter((r) => r.state !== 'done');
+    if (Object.values(errors).some(Boolean)) {
+      this.formError.set('Please fix the highlighted fields.');
+      return;
+    }
+    if (!waiting.length) {
+      this.formError.set('Add at least one photo.');
+      return;
+    }
+    if (waiting.some((r) => !r.name.trim())) {
+      this.formError.set('Every photo needs a name.');
+      return;
+    }
+    this.formError.set('');
+    this.saving.set(true);
+    const key = this.resource();
+    const shared = this.payload();
+    const code = this.bulkCode();
+    await inBatches(waiting, 3, async (row) => {
+      this.setRow(row.id, { state: 'working', error: '' });
+      try {
+        const current = this.rows().find((r) => r.id === row.id) ?? row;
+        const imageId = current.imageId ?? (await firstValueFrom(this.api.upload(row.file))).id;
+        this.setRow(row.id, { imageId });
+        await firstValueFrom(this.api.create(key, { ...shared, name: current.name.trim(), imageId, ...(code ? { [code]: current.code.trim() || null } : {}) }));
+        this.setRow(row.id, { state: 'done' });
+      } catch (e) {
+        this.setRow(row.id, { state: 'failed', error: problemText(e, 'Could not be added.') });
+      }
+    });
+    this.saving.set(false);
+    const failed = this.rows().filter((r) => r.state === 'failed').length;
+    const added = waiting.length - failed;
+    if (failed) {
+      // Keep only what still needs attention on screen.
+      this.rows().filter((r) => r.state === 'done').forEach((r) => URL.revokeObjectURL(r.preview));
+      this.rows.update((rows) => rows.filter((r) => r.state !== 'done'));
+      this.formError.set(`${added} added. ${failed} could not be added: see the note beside each, then press the button again to retry.`);
+      void this.load();
+      return;
+    }
+    this.clearRows();
+    this.notice.set(`Added ${added} ${added === 1 ? this.schema().singular : this.schema().title.toLowerCase()}.`);
+    this.editing.set(null);
+    await this.load();
+  }
+
   protected startEdit(item: Item): void {
     const draft: Item = {};
     for (const f of this.schema().fields) {
@@ -131,11 +278,16 @@ export class ResourceManager {
     this.fieldErrors.set({});
     this.formError.set('');
     this.notice.set('');
+    this.copyOf.set('');
     this.editing.set(target);
     queueMicrotask(() => document.getElementById('resource-form-title')?.focus());
   }
 
   protected cancel(): void {
+    if (this.saving()) {
+      return;
+    }
+    this.clearRows();
     this.editing.set(null);
   }
 
@@ -207,6 +359,9 @@ export class ResourceManager {
     if (this.saving() || this.uploading()) {
       return;
     }
+    if (this.editing() === 'bulk') {
+      return this.saveBulk();
+    }
     const errors = this.validate();
     this.fieldErrors.set(errors);
     if (Object.values(errors).some(Boolean)) {
@@ -241,7 +396,7 @@ export class ResourceManager {
   private validate(): Record<string, string> {
     const errors: Record<string, string> = {};
     const d = this.draft();
-    for (const f of this.schema().fields) {
+    for (const f of this.formFields()) {
       const v = d[f.key];
       const empty = v === null || v === undefined || v === '';
       if (f.required && empty) {
@@ -272,7 +427,7 @@ export class ResourceManager {
 
   private payload(): Item {
     const body: Item = {};
-    for (const f of this.schema().fields) {
+    for (const f of this.formFields()) {
       const v = this.draft()[f.key];
       if (f.type === 'checkbox') {
         body[f.key] = v === true;

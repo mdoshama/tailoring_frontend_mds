@@ -3,7 +3,7 @@ import { Cloth, Weave } from '../../features/design/jacket-designer/jacket-optio
 
 export type FlatGarment = 'shirt' | 'trouser' | 'waistcoat';
 
-const TILE: Record<Weave, number> = { solid: 8, twill: 5, pinstripe: 20, chalkstripe: 28, herringbone: 16, windowpane: 36, birdseye: 5, fleck: 26, linen: 4 };
+const TILE: Record<Weave, number> = { solid: 8, twill: 5, pinstripe: 20, chalkstripe: 28, herringbone: 16, windowpane: 36, birdseye: 5, fleck: 26, linen: 4, poplin: 4, oxford: 6, endonend: 4, bengal: 14, gingham: 24 };
 let nextId = 0;
 
 /** Studio-style front drawings of the garments that have no designer yet (shirt, trouser, waistcoat). */

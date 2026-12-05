@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { buildGeometry } from './jacket-geometry';
-import { Cloth, DesignOptions, JacketDesign, Lining, SAMPLE_OPTIONS, View, Weave, pipingColour, monoLettering } from './jacket-options';
+import { Cloth, DesignOptions, JacketDesign, Lining, SAMPLE_OPTIONS, View, Weave, pipingColour, monoLettering, threadColour, buttonToDraw, clothToDraw, liningToDraw } from './jacket-options';
 
-const TILE: Record<Weave, number> = { solid: 8, twill: 5, pinstripe: 20, chalkstripe: 28, herringbone: 16, windowpane: 36, birdseye: 5, fleck: 26, linen: 4 };
+const TILE: Record<Weave, number> = { solid: 8, twill: 5, pinstripe: 20, chalkstripe: 28, herringbone: 16, windowpane: 36, birdseye: 5, fleck: 26, linen: 4, poplin: 4, oxford: 6, endonend: 4, bengal: 14, gingham: 24 };
 /** A cloth photo is repeated every 16 cm (6 drawing units per cm), about a hand's width of cloth. */
 const PHOTO_TILE = 96;
 let nextId = 0;
@@ -30,14 +30,14 @@ export class JacketPreview {
   protected readonly uid = `jp${nextId++}`;
   protected readonly sides = [null, 'translate(600 0) scale(-1 1)'];
   protected readonly geo = computed(() => buildGeometry(this.design()));
-  protected readonly cloth = computed(() => pick(this.options().fabrics, this.design().fabric) ?? UNAVAILABLE_CLOTH);
+  protected readonly cloth = computed(() => clothToDraw(this.options().fabrics, this.design().fabric) ?? UNAVAILABLE_CLOTH);
   protected readonly fabricRef = `#${this.uid}-fabric`;
   protected readonly tile = computed(() => (this.cloth().photo ? PHOTO_TILE : TILE[this.cloth().pattern]));
-  protected readonly lining = computed(() => pick(this.options().linings, this.design().lining) ?? UNAVAILABLE_LINING);
-  protected readonly button = computed(() => pick(this.options().buttons, this.design().buttons) ?? { id: '', label: '', rim: '#2a1f18', base: '#4a3a2e' });
-  protected readonly thread = computed(() => this.options().threads.find((t) => t.id === this.design().thread)?.colour || this.cloth().edge);
+  protected readonly lining = computed(() => liningToDraw(this.options().linings, this.design().lining, this.cloth()) ?? UNAVAILABLE_LINING);
+  protected readonly button = computed(() => buttonToDraw(this.options().buttons, this.design().buttons, this.cloth()) ?? { id: '', label: '', rim: '#2a1f18', base: '#4a3a2e' });
+  protected readonly thread = computed(() => threadColour(this.design().thread, this.cloth().edge));
   protected readonly piping = computed(() => pipingColour(this.design().piping, this.lining().base));
-  protected readonly monoColour = computed(() => pick(this.options().monoThreads, this.design().monoThread)?.colour ?? '#d0aa4a');
+  protected readonly monoColour = computed(() => threadColour(this.design().monoThread, '#c9a23f'));
   private readonly lettering = computed(() => monoLettering(this.design()));
   protected readonly monoText = computed(() => this.lettering().text);
   protected readonly monoFont = computed(() => this.lettering().family);
@@ -62,6 +62,3 @@ export class JacketPreview {
 }
 
 /** The chosen item; with nothing chosen yet, the first in the collection. A missing id finds nothing. */
-function pick<T extends { id: string }>(items: readonly T[], id: string): T | undefined {
-  return id ? items.find((i) => i.id === id) : items[0];
-}

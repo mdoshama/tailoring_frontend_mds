@@ -1,6 +1,6 @@
 import { OrderItem } from '../../../core/api/order.service';
 import { toDesignOptions } from './catalogue-adapter';
-import { DEFAULT_DESIGN, JacketDesign, STOCK_KEYS, buildSteps } from './jacket-options';
+import { DEFAULT_DESIGN, JacketDesign, STOCK_KEYS, buildSteps, cleanColour } from './jacket-options';
 import { normalise } from './jacket-rules';
 
 const STOCK_ID = /^[A-Za-z0-9-]{1,64}$/;
@@ -10,10 +10,10 @@ export function sanitiseMonogram(value: string): string {
   return value.replace(/[^A-Za-z0-9 .&-]/g, '').slice(0, 12);
 }
 
-/** Keeps only choices the studio knows: fixed options by their ids, stock by a safe id pattern. */
+/** Keeps only choices the studio knows: fixed options by their ids, stock by a safe id pattern, thread colours as colours. */
 export function sanitise(record: Record<string, unknown>): JacketDesign {
   const design: JacketDesign = { ...DEFAULT_DESIGN };
-  const fixed = buildSteps({ ...toDesignOptions(null), threads: [], monoThreads: [] }).flatMap((s) => s.groups);
+  const fixed = buildSteps(toDesignOptions(null)).flatMap((s) => s.groups);
   for (const group of fixed) {
     const value = record[group.key];
     if (typeof value === 'string' && group.choices.some((c) => c.id === value)) {
@@ -26,6 +26,11 @@ export function sanitise(record: Record<string, unknown>): JacketDesign {
       design[key] = value;
     }
   }
+  // A thread may be any colour, not only one of the quick picks.
+  design.thread = cleanColour(record['thread']) ?? design.thread;
+  design.monoThread = cleanColour(record['monoThread']) ?? design.monoThread;
+  // Piping too. An old order's piping (a stock id) falls back to matching the lining.
+  design.piping = cleanColour(record['piping']) ?? design.piping;
   if (typeof record['monogram'] === 'string') {
     design.monogram = sanitiseMonogram(record['monogram']);
   }

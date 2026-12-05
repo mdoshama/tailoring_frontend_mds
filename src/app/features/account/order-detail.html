@@ -9,7 +9,7 @@
     } @else if (bill.status === 'PAID' && paid() === '1') {
       <p class="banner" role="status">Payment received. Thank you. Your order is with your tailor, who will check every detail and contact you before any cloth is cut.</p>
     } @else if (placed() === 'cash' && o.status === 'SUBMITTED') {
-      <p class="banner" role="status">Order placed. Thank you. You pay {{ money(bill.total) }} in cash when your jacket is delivered. Your tailor will check every detail and contact you before any cloth is cut.</p>
+      <p class="banner" role="status">Order placed. Thank you. You pay {{ money(bill.total) }} in cash when your order is delivered. Your tailor will check every detail and contact you before any cloth is cut.</p>
     } @else if (placed() === 'changed') {
       <p class="banner" role="status">Your changes are saved. Your tailor can see them.</p>
     } @else if (unpaid() && paid() === '1') {
@@ -30,7 +30,7 @@
           <p>Your design is saved, but this order has not been sent to your tailor. Finish checkout to place it: choose how to pay and where to deliver.</p>
         </div>
         <div class="paybox__go">
-          <a class="btn btn--primary" routerLink="/design/jacket" [queryParams]="{ order: o.id, step: 'review' }">Finish checkout</a>
+          <a class="btn btn--primary" [routerLink]="studio()" [queryParams]="{ order: o.id, step: 'review' }">Finish checkout</a>
         </div>
       </div>
     } @else if (o.status !== 'CANCELLED') {
@@ -91,8 +91,8 @@
 
     @if (o.editable) {
       <div class="row">
-        @if (!unpaid()) { <a class="btn btn--primary" routerLink="/design/jacket" [queryParams]="{ order: o.id }">Change this order</a> }
-        @else { <a class="btn btn--secondary" routerLink="/design/jacket" [queryParams]="{ order: o.id }">Change the design</a> }
+        @if (!unpaid()) { <a class="btn btn--primary" [routerLink]="studio()" [queryParams]="{ order: o.id }">Change this order</a> }
+        @else { <a class="btn btn--secondary" [routerLink]="studio()" [queryParams]="{ order: o.id }">Change the design</a> }
         @if (confirming()) {
           <button class="btn btn--secondary" type="button" [disabled]="busy()" (click)="cancel()">{{ busy() ? 'Cancelling…' : 'Yes, cancel the order' }}</button>
           <button class="link" type="button" (click)="confirming.set(false)">Keep it</button>

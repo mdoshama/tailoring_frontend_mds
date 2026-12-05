@@ -1,4 +1,4 @@
-import { DEFAULT_DESIGN, DesignOptions, EMPTY_OPTIONS, TONAL } from './jacket-options';
+import { DEFAULT_DESIGN, DesignOptions, EMPTY_OPTIONS } from './jacket-options';
 import { lengthCost, priceJacket } from './jacket-pricing';
 
 const OPTIONS: DesignOptions = {
@@ -7,14 +7,12 @@ const OPTIONS: DesignOptions = {
   fabrics: [{ id: 'f1', label: 'Navy', note: '', base: '#222', accent: '#333', edge: '#111', pattern: 'solid', grain: [1, 1, 1], pricePerMetre: 5000 }],
   linings: [{ id: 'l1', label: 'Cupro', base: '#123', accent: '#123', pattern: 'solid', pricePerMetre: 800 }],
   buttons: [{ id: 'b1', label: 'Horn', rim: '#000', pricePerSet: 1200 }],
-  threads: [TONAL, { id: 'gold', label: 'Gold', colour: '#c9a23f', price: 400 }],
-  monoThreads: [{ id: 'm1', label: 'Silver', colour: '#ccc', price: 300 }],
   making: [
     { construction: 'half', makingPrice: 20000, clothMetres: 1.8, liningMetres: 1.5 },
     { construction: 'full', makingPrice: 28000, clothMetres: 1.8, liningMetres: 1.5 },
   ],
 };
-const DESIGN = { ...DEFAULT_DESIGN, fabric: 'f1', lining: 'l1', buttons: 'b1', monoThread: 'm1' };
+const DESIGN = { ...DEFAULT_DESIGN, fabric: 'f1', lining: 'l1', buttons: 'b1' };
 
 describe('priceJacket', () => {
   it('adds cloth, lining, buttons and making from the shop figures', () => {
@@ -30,10 +28,15 @@ describe('priceJacket', () => {
     expect(full - half).toBe(8000);
   });
 
-  it('charges threads and a monogram only when chosen', () => {
+  it('includes piping in any colour', () => {
+    const base = priceJacket(DESIGN, OPTIONS).total;
+    expect(priceJacket({ ...DESIGN, piping: '#c9a23f' }, OPTIONS).total).toBe(base);
+    expect(priceJacket({ ...DESIGN, piping: '#8a2433' }, OPTIONS).total).toBe(base);
+  });
+
+  it('includes thread in any colour, and the monogram', () => {
     const base = priceJacket(DESIGN, OPTIONS).total as number;
-    expect(priceJacket({ ...DESIGN, thread: 'gold' }, OPTIONS).total).toBe(base + 400);
-    expect(priceJacket({ ...DESIGN, monogram: 'NS' }, OPTIONS).total).toBe(base + 300);
+    expect(priceJacket({ ...DESIGN, thread: '#8a2433', monogram: 'NS', monoThread: '#123456' }, OPTIONS).total).toBe(base);
   });
 
   it('keeps an included item on the bill at zero', () => {

@@ -4,7 +4,12 @@
     <p>{{ schema().intro }}</p>
   </div>
   @if (editing() === null) {
-    <button type="button" class="btn btn--primary" (click)="startNew()">Add {{ schema().singular }}</button>
+    <div class="rm__adds">
+      @if (schema().bulk) {
+        <button type="button" class="btn btn--secondary" (click)="startBulk()">Add many from photos</button>
+      }
+      <button type="button" class="btn btn--primary" (click)="startNew()">Add {{ schema().singular }}</button>
+    </div>
   }
 </header>
 
@@ -14,9 +19,14 @@
 
 @if (editing() !== null) {
   <form class="rm__form" (submit)="save($event)" novalidate>
-    <h2 id="resource-form-title" tabindex="-1">{{ editing() === 'new' ? 'New ' + schema().singular : 'Edit ' + schema().singular }}</h2>
+    <h2 id="resource-form-title" tabindex="-1">{{ editing() === 'bulk' ? 'Add many ' + schema().title.toLowerCase() : editing() === 'new' ? 'New ' + schema().singular : 'Edit ' + schema().singular }}</h2>
+    @if (editing() === 'bulk') {
+      <p class="rm__lead">Fill in what they all share, such as the book, composition and price. Then add the photos: each photo becomes one {{ schema().singular }}, named after its file. Colour is taken from each photo; stock and anything else that differs can be set afterwards with Edit.</p>
+    } @else if (copyOf()) {
+      <p class="rm__lead">Copied from “{{ copyOf() }}”. Change the name, add this one’s photo and save.</p>
+    }
     <div class="rm__grid">
-      @for (f of schema().fields; track f.key) {
+      @for (f of formFields(); track f.key) {
         <div class="field" [class.field--full]="!f.half" [class.has-error]="fieldErrors()[f.key]">
           @switch (f.type) {
             @case ('checkbox') {
@@ -26,7 +36,7 @@
               </label>
             }
             @case ('image') {
-              <span class="field__label" [id]="'lbl-' + f.key">{{ f.label }}</span>
+              <span class="field__label" [id]="'lbl-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</span>
               <div class="photo">
                 <div class="photo__frame">
                   @if (previewUrl(); as url) {
@@ -97,11 +107,45 @@
         </div>
       }
     </div>
+    @if (editing() === 'bulk') {
+      <div class="drop" [class.is-over]="dragOver()" (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+        <p class="drop__text">Drag the photos here, or</p>
+        <label class="btn btn--secondary btn--small photo__pick">
+          Choose photos
+          <input type="file" accept="image/jpeg,image/png" multiple [disabled]="saving()" (change)="onPick(many)" #many />
+        </label>
+        <p class="field__hint">JPEG or PNG, up to 8 MB each, up to 300 at a time. Tip: name the files after the cloth numbers before you add them.</p>
+      </div>
+      @if (rows().length) {
+        <p class="bulk__count" role="status">{{ rowsLeft() }} to add</p>
+        <ul class="bulk">
+          @for (r of rows(); track r.id) {
+            <li class="bulk__row" [class.is-failed]="r.state === 'failed'" [class.is-done]="r.state === 'done'">
+              <img class="bulk__photo" [src]="r.preview" alt="" loading="lazy" decoding="async" />
+              <input type="text" class="bulk__name" maxlength="120" [attr.aria-label]="'Name for ' + r.file.name" placeholder="Name" [value]="r.name" [disabled]="saving() || r.state === 'done'" (input)="setRow(r.id, { name: nm.value })" #nm />
+              @if (bulkCode()) {
+                <input type="text" class="bulk__code" maxlength="60" [attr.aria-label]="'Book number for ' + r.file.name" placeholder="Book number" [value]="r.code" [disabled]="saving() || r.state === 'done'" (input)="setRow(r.id, { code: cd.value })" #cd />
+              }
+              <span class="bulk__state">
+                @switch (r.state) {
+                  @case ('working') { Adding… }
+                  @case ('done') { Added }
+                  @case ('failed') { {{ r.error }} }
+                }
+              </span>
+              @if (!saving() && r.state !== 'done') {
+                <button type="button" class="link link--danger" [attr.aria-label]="'Remove ' + r.file.name" (click)="dropRow(r)">Remove</button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
     @if (formError()) {
       <p class="rm__error" role="alert">{{ formError() }}</p>
     }
     <div class="rm__actions">
-      <button type="submit" class="btn btn--primary" [disabled]="saving() || uploading()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      <button type="submit" class="btn btn--primary" [disabled]="saving() || uploading()">{{ editing() === 'bulk' ? (saving() ? 'Adding ' + rowsLeft() + '…' : 'Add ' + (rowsLeft() || '') + ' ' + schema().title.toLowerCase()) : saving() ? 'Saving…' : 'Save' }}</button>
       <button type="button" class="btn btn--secondary" (click)="cancel()">Cancel</button>
     </div>
   </form>
@@ -141,6 +185,9 @@
             @if (schema().price?.(item); as price) {
               <span class="row__price">{{ price }}</span>
             }
+            @if (schema().stock?.(item); as stock) {
+              <span class="row__stock" [class.row__stock--low]="stock.low">{{ stock.text }}</span>
+            }
           </div>
           <span class="pill" [class.pill--live]="isLive(item)">{{ isLive(item) ? 'Live' : 'Hidden' }}</span>
           <div class="row__actions">
@@ -150,6 +197,7 @@
               <button type="button" class="link" (click)="confirmDelete.set(null)">No</button>
             } @else {
               <button type="button" class="link" (click)="startEdit(item)">Edit</button>
+              <button type="button" class="link" (click)="duplicate(item)">Duplicate</button>
               <button type="button" class="link link--danger" (click)="confirmDelete.set(id(item))">Delete</button>
             }
           </div>

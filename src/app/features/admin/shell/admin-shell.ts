@@ -3,7 +3,7 @@ import { Meta } from '@angular/platform-browser';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AdminAuthService, STAFF_ROLE_LABEL } from '../admin-auth.service';
 
-type Icon = 'home' | 'orders' | 'cloth' | 'brand' | 'lining' | 'button' | 'thread' | 'price' | 'ruler' | 'team' | 'user';
+type Icon = 'home' | 'orders' | 'cloth' | 'brand' | 'lining' | 'button' | 'thread' | 'price' | 'ruler' | 'team' | 'user' | 'page';
 interface NavLink { path: string; label: string; icon: Icon; exact?: boolean }
 interface NavGroup { title: string; adminOnly?: boolean; links: readonly NavLink[] }
 
@@ -18,12 +18,12 @@ const NAV: readonly NavGroup[] = [
     { path: '/admin/brands', label: 'Brands', icon: 'brand' },
     { path: '/admin/linings', label: 'Linings', icon: 'lining' },
     { path: '/admin/buttons', label: 'Buttons', icon: 'button' },
-    { path: '/admin/trims', label: 'Threads', icon: 'thread' },
   ] },
   { title: 'Pricing and fit', adminOnly: true, links: [
     { path: '/admin/making', label: 'Making prices', icon: 'price' },
     { path: '/admin/measurements', label: 'Measurements', icon: 'ruler' },
   ] },
+  { title: 'Website', adminOnly: true, links: [{ path: '/admin/home', label: 'Home page', icon: 'page' }] },
   { title: 'People', adminOnly: true, links: [{ path: '/admin/team', label: 'Team', icon: 'team' }] },
 ];
 

@@ -1,10 +1,10 @@
 import { Geo, Keyhole } from '../jacket-geometry';
-import { Cloth, JacketDesign, Lining, View, pipingColour } from '../jacket-options';
+import { Cloth, JacketDesign, Lining, View } from '../jacket-options';
 
 /** A cloth as the renderer weaves it. Colours are linear RGB. */
 export interface Material {
   base: Rgb; accent: Rgb;
-  /** 0 solid 1 twill 2 pinstripe 3 chalkstripe 4 herringbone 5 windowpane 6 birdseye 7 fleck 8 linen 9 satin 10 poplin 11 lining stripe 12 lining dot */
+  /** 0 solid 1 twill 2 pinstripe 3 chalkstripe 4 herringbone 5 windowpane 6 birdseye 7 fleck 8 linen 9 satin 10 poplin 11 lining stripe 12 lining dot 13 oxford 14 end-on-end 15 bengal stripe 16 gingham 99 pencil sketch */
   pattern: number;
   /** Threads per centimetre. */
   threads: number;
@@ -45,8 +45,13 @@ export interface ButtonMark { x: number; y: number; r: number; squash: number }
 export interface Scene {
   layers: Layer[];
   volumes: ((ctx: CanvasRenderingContext2D) => void)[];
-  /** Paints stitching (red), seams (green) and embroidery thread (blue). */
-  details: (ctx: CanvasRenderingContext2D) => void;
+  /**
+   * Paints stitching (red), seams (green) and embroidery thread (blue). Given a range of layers it paints only
+   * theirs, so what is worn underneath can be painted in between when garments are worn together.
+   */
+  details: (ctx: CanvasRenderingContext2D, from?: number, to?: number) => void;
+  /** How many of the first layers are the inside of the garment seen through its open neck: a shirt is worn over them. */
+  under?: number;
   buttons: ButtonMark[];
   /** `style`: 0 horn, 1 plain, 2 mother-of-pearl, 3 metal. `photo`: the shop's picture of the button, drawn as it is. */
   button: { base: Rgb; rim: Rgb; thread: Rgb; style: number; photo?: string };
@@ -62,6 +67,8 @@ export interface SceneInput {
   button: { base: string; rim: string; material?: string; photo?: string };
   /** Buttonhole thread colour. */
   thread: string;
+  /** Piping colour. */
+  piping: string;
   monoColour: string;
   monoText: string;
   monoFont: string;
@@ -77,10 +84,27 @@ export function linear(hex: string): Rgb {
   return [c[0], c[1], c[2]];
 }
 
-const PATTERN: Record<string, number> = { solid: 0, twill: 1, pinstripe: 2, chalkstripe: 3, herringbone: 4, windowpane: 5, birdseye: 6, fleck: 7, linen: 8 };
+const PATTERN: Record<string, number> = {
+  solid: 0, twill: 1, pinstripe: 2, chalkstripe: 3, herringbone: 4, windowpane: 5, birdseye: 6, fleck: 7, linen: 8,
+  poplin: 10, oxford: 13, endonend: 14, bengal: 15, gingham: 16,
+};
+/** Threads per centimetre of a shirting, by weave: fine poplin, open oxford. */
+const SHIRT_THREADS: Record<string, number> = { poplin: 52, oxford: 30, endonend: 46, bengal: 50, gingham: 44, twill: 48, herringbone: 46, solid: 50, pinstripe: 50, linen: 22 };
 
 /** Turns a catalogue cloth into a woven material. The grain strength tells worsted, flannel and tweed apart. */
 export function clothMaterial(c: Cloth): Material {
+  if (c.sketch) {
+    // Pattern 99 is not a weave: the shader draws pencil lines on paper instead of cloth.
+    return { base: linear(c.base), accent: linear(c.accent), pattern: 99, threads: 30, fuzz: 0, sheen: 0, spec: 0, gloss: 0.1 };
+  }
+  if (c.use === 'SHIRTING') {
+    // Cotton shirting: fine, smooth and matt, with a little crispness in the light.
+    const linen = c.pattern === 'linen';
+    return {
+      base: linear(c.base), accent: linear(c.accent), pattern: PATTERN[c.pattern] ?? 10, threads: SHIRT_THREADS[c.pattern] ?? 50,
+      fuzz: linen ? 0.18 : 0.05, sheen: linen ? 0.05 : 0.04, spec: linen ? 0.015 : 0.03, gloss: 0.16, photo: c.photo, photoCm: 10,
+    };
+  }
   const strength = c.grain[2];
   const linen = c.pattern === 'linen';
   const fuzz = linen ? 0.2 : Math.min(1, Math.max(0.08, (strength - 0.45) / 0.8));
@@ -166,6 +190,7 @@ export function buildScene(i: SceneInput): Scene {
 
   let volumes: Scene['volumes'] = [];
   let buttons: ButtonMark[] = [];
+  let under = 0;
 
   const lining = liningMaterial(i.lining);
   const label = (x: number, y: number, w: number, h: number) => {
@@ -241,6 +266,7 @@ export function buildScene(i: SceneInput): Scene {
     piece(fill(geo.neck.band), { tint: 0.78, shape: [0.55, 2.2, 0.4], shadow: [0, 3, 0.5, 0.4], edge: 0.9, detail: [0, 0, 0], drape: 0 });
     piece(fill(geo.neck.roll), { vol: -1, shadow: [0, 2, 0.45, 0.35], edge: 1.5, detail: [0, 0, 0], drape: 0 });
     label(281, 119, 38, 12);
+    under = layers.length;
 
     const lapelLayer = (lapel: Geo['leftLapel'], turn: string, a: [number, number], b: [number, number], side: number) => {
       if (lapel.collar) {
@@ -297,12 +323,15 @@ export function buildScene(i: SceneInput): Scene {
       piece(out(fill(bp)), { edge: 1.3, shadow: [1, 3, 0.45, 0.3], detail: [1, 0, 0] });
       if (pocketStitch) marks.push(out(pickStitch(bp, 2.2)));
     }
-    marks.push((ctx) => {
-      ctx.save();
-      ctx.clip(new Path2D(geo.rightLapel.lapel));
-      stroke(THREAD, 2.2, geo.lapelHole)(ctx);
-      ctx.restore();
-    });
+    // A shawl lapel has no buttonhole.
+    if (geo.lapelHole) {
+      marks.push((ctx) => {
+        ctx.save();
+        ctx.clip(new Path2D(geo.rightLapel.lapel));
+        stroke(THREAD, 2.2, geo.lapelHole)(ctx);
+        ctx.restore();
+      });
+    }
 
     [false, true].forEach((m) => {
       const draw = m ? mirrored(fill(geo.sleeve)) : fill(geo.sleeve);
@@ -372,7 +401,7 @@ export function buildScene(i: SceneInput): Scene {
     volumes = [fill(n.back), fill(n.front), mirrored(fill(n.front))];
     const mono = linear(i.monoColour);
     const flat: Layer['shape'] = [0.5, 1.8, 0.25];
-    const edging = linear(pipingColour(d.piping, i.lining.base));
+    const edging = linear(i.piping);
     const piping: Material = { ...lining, base: edging, accent: edging, pattern: 9, photo: undefined };
     const line = (path: string, width: number) => (ctx: CanvasRenderingContext2D) => {
       ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -403,8 +432,9 @@ export function buildScene(i: SceneInput): Scene {
         marks.push((ctx) => {
           ctx.textAlign = 'center';
           const slant = i.monoItalic ? 'italic ' : '';
-          ctx.font = `${slant}12px ${i.monoFont}`;
-          const size = Math.min(12, (12 * n.monogram.width) / Math.max(1, ctx.measureText(i.monoText).width));
+          const full = n.monogram.size;
+          ctx.font = `${slant}${full}px ${i.monoFont}`;
+          const size = Math.min(full, (full * n.monogram.width) / Math.max(1, ctx.measureText(i.monoText).width));
           ctx.font = `${slant}${size}px ${i.monoFont}`;
           ctx.fillStyle = SEAM;
           ctx.fillText(i.monoText, n.monogram.x + size * 0.035, n.monogram.y + size * 0.05);
@@ -431,8 +461,9 @@ export function buildScene(i: SceneInput): Scene {
   }
 
   return {
-    layers, volumes, buttons,
-    details: (ctx) => layers.forEach((layer, at) => {
+    layers, volumes, buttons, under,
+    details: (ctx, from = 0, to = layers.length) => layers.forEach((layer, at) => {
+      if (at < from || at >= to) return;
       // a piece hides the stitching of whatever lies beneath it
       ctx.save();
       ctx.globalCompositeOperation = 'source-over';

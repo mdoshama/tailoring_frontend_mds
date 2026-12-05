@@ -139,7 +139,7 @@ uniform float uDrape;
 // material
 uniform vec3 uBase;
 uniform vec3 uAccent;
-uniform int uPattern;         // 0 solid 1 twill 2 pinstripe 3 chalkstripe 4 herringbone 5 windowpane 6 birdseye 7 fleck 8 linen 9 satin 10 poplin 11 lining-stripe 12 lining-dot
+uniform int uPattern;         // 0 solid 1 twill 2 pinstripe 3 chalkstripe 4 herringbone 5 windowpane 6 birdseye 7 fleck 8 linen 9 satin 10 poplin 11 lining-stripe 12 lining-dot 13 oxford 14 end-on-end 15 bengal 16 gingham
 uniform float uD;             // threads per centimetre
 uniform float uFuzz;
 uniform float uSheen;
@@ -170,7 +170,7 @@ Surface weave(vec2 uv) {
   float detail = 1.0 - smoothstep(0.12, 0.34, fw);        // single threads resolved
   float wale = 1.0 - smoothstep(0.55, 1.5, fw);           // twill lines resolved
 
-  bool plain = uPattern == 8 || uPattern == 10;
+  bool plain = uPattern == 8 || uPattern == 10 || uPattern >= 13;
   bool satin = uPattern == 9 || uPattern == 11 || uPattern == 12;
   float period = plain ? 2.0 : 4.0;
   float over = plain ? 1.0 : 2.0;
@@ -211,6 +211,24 @@ Surface weave(vec2 uv) {
   if (uPattern == 4) weft = mix(uBase, uAccent, 0.9);
   if (uPattern == 7) weft = mix(uBase, uAccent, 0.7);
   if (uPattern == 8) weft = mix(uBase, uAccent, 0.5);
+  // Shirtings. Oxford: a coloured warp crossed by a white weft. End-on-end: every other warp thread white.
+  if (uPattern == 13) weft = uAccent;
+  if (uPattern == 14) {
+    warp = mix(uBase, uAccent, mix(0.5, mod(id.x, 2.0), detail));
+    weft = mix(uBase, uAccent, 0.5);
+  }
+  if (uPattern == 15) {
+    // Bengal stripe: coloured and white stripes of the same width, about 3.5 mm each.
+    float p = max(4.0, floor(0.36 * uD));
+    warp = mix(uBase, uAccent, pulse(g.x, p * 2.0, p, fw2.x));
+    weft = mix(uBase, uAccent, 0.8);
+  }
+  if (uPattern == 16) {
+    // Gingham: the same stripes both ways, so the squares where two colours cross are the deepest.
+    float p = max(4.0, floor(0.5 * uD));
+    warp = mix(uBase, uAccent, pulse(g.x, p * 2.0, p, fw2.x));
+    weft = mix(uBase, uAccent, pulse(g.y, p * 2.0, p, fw2.y));
+  }
   if (uPattern == 2) {
     float st = pulse(g.x, floor(1.6 * uD), 2.0, fw2.x);
     warp = mix(warp, uAccent, st * 0.92);
@@ -441,6 +459,21 @@ void main() {
   // the key light is a large softbox above: it falls off down the garment
   float fall = uFlat > 0.5 ? 1.0 : mix(1.03, 0.93, smoothstep(90.0, 560.0, p.y));
   vec3 light = (vec3(1.0, 0.99, 0.97) * 0.9 * d1 + vec3(0.92, 0.96, 1.0) * 0.2 * d2 + vec3(0.14) * mix(0.6, 1.25, sky)) * fall;
+  if (uPattern == 99 && uFlat < 0.5) {
+    // Not cloth: a pencil drawing on paper. The outline of every piece and every seam is a pencil line, with a
+    // little hatching where the form turns away from the light.
+    vec4 dk = texture(uDetail, muv);
+    float outline = 1.0 - smoothstep(0.55, 0.88, m.g);
+    float seams = max(smoothstep(0.2, 0.6, dk.g) * 0.8, smoothstep(0.2, 0.6, dk.r) * 0.45);
+    float tooth = 0.8 + 0.4 * hash21(floor(p * 1.7));
+    float turn = smoothstep(0.38, 0.05, d1);
+    float hatch = turn * smoothstep(0.35, 0.65, 0.5 + 0.5 * sin((p.x + p.y * 0.8) * 1.15)) * 0.22;
+    float pencil = clamp(max(outline, seams) * tooth + hatch * tooth, 0.0, 1.0);
+    vec3 paper = vec3(0.975, 0.972, 0.955) * (0.985 + 0.03 * fbm(p / 5.0));
+    vec3 drawn = mix(paper, vec3(0.17, 0.17, 0.2), pencil * 0.9);
+    o = vec4(drawn * alpha, alpha);
+    return;
+  }
   s.albedo *= uTint;
   vec3 col = s.albedo * light * shade;
 

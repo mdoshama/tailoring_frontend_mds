@@ -40,6 +40,31 @@ export const routes: Routes = [
     title: `Design your jacket — ${brand}`,
   },
   {
+    path: 'design/shirt',
+    loadComponent: () => import('./features/design/shirt-designer/shirt-designer').then((m) => m.ShirtDesigner),
+    title: `Design your shirt — ${brand}`,
+  },
+  {
+    path: 'design/trouser',
+    loadComponent: () => import('./features/design/trouser-designer/trouser-designer').then((m) => m.TrouserDesigner),
+    title: `Design your trousers — ${brand}`,
+  },
+  {
+    path: 'design/waistcoat',
+    loadComponent: () => import('./features/design/waistcoat-designer/waistcoat-designer').then((m) => m.WaistcoatDesigner),
+    title: `Design your waistcoat — ${brand}`,
+  },
+  {
+    path: 'design/suit',
+    loadComponent: () => import('./features/design/suit-designer/suit-designer').then((m) => m.SuitDesigner),
+    title: `Design your suit — ${brand}`,
+  },
+  {
+    path: 'design/three-piece',
+    loadComponent: () => import('./features/design/suit-designer/suit-designer').then((m) => m.ThreePieceDesigner),
+    title: `Design your three-piece suit — ${brand}`,
+  },
+  {
     path: 'design/:garment',
     loadComponent: () => import('./features/design/coming-soon/coming-soon').then((m) => m.ComingSoon),
     title: `Design — ${brand}`,

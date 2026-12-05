@@ -1,7 +1,7 @@
 import type { PDFFont, PDFPage } from 'pdf-lib';
 import { ORDER_STATUS_LABEL, OrderItem } from '../../../core/api/order.service';
 import { DeskOrder } from '../admin-desk.service';
-import { JacketPicture } from '../../design/jacket-designer/jacket-picture';
+import { GarmentPicture } from '../../design/stage/garment-picture';
 import { fromCm } from '../../design/measure/measurements';
 
 /** US Letter, in points. */
@@ -34,12 +34,12 @@ export function wrap(text: string, width: number, measure: (s: string) => number
 }
 
 /**
- * The workshop job sheet as a PDF: what to make and to what measurements, with pictures of the jacket.
+ * The workshop job sheet as a PDF: what to make and to what measurements, with pictures of the garment.
  * It is for the person cutting and sewing, so it never carries the customer's name or contact details,
  * prices or payment, whoever downloads it. The order number is what ties the garment to the customer.
  * Made in the browser from the order already on screen; nothing is sent anywhere.
  */
-export async function jobSheetPdf(order: DeskOrder, pictures: readonly JacketPicture[]): Promise<Uint8Array> {
+export async function jobSheetPdf(order: DeskOrder, pictures: readonly GarmentPicture[]): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
@@ -133,7 +133,7 @@ export async function jobSheetPdf(order: DeskOrder, pictures: readonly JacketPic
   return doc.save();
 
   /** Pictures on the left, measurements beside them. Returns the new height. */
-  function drawPicturesAndMeasurements(item: OrderItem, shots: readonly JacketPicture[]): number {
+  function drawPicturesAndMeasurements(item: OrderItem, shots: readonly GarmentPicture[]): number {
     const gap = 8, picW = 116, picH = Math.round((picW * 628) / 444);
     const leftW = shots.length ? shots.length * picW + (shots.length - 1) * gap + 18 : 0;
     const rows = item.measurementMode === 'FITTING' ? 2 : item.measurements.length;

@@ -36,8 +36,8 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./account/admin-account').then((m) => m.AdminAccount),
         title: 'My account — MDs Bespoke Tailor',
       },
-      // Admins only: stock, prices, measurement guide and the team.
-      ...(['fabrics', 'brands', 'linings', 'buttons', 'making', 'trims', 'measurements'] as const).map((resource) => ({
+      // Admins only: stock, prices, measurement guide, the customer home page and the team.
+      ...(['fabrics', 'brands', 'linings', 'buttons', 'making', 'measurements', 'home'] as const).map((resource) => ({
         path: resource,
         canActivate: [roleGuard],
         loadComponent: () => import('./resource-manager/resource-manager').then((m) => m.ResourceManager),
