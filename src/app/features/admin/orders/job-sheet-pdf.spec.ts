@@ -39,4 +39,11 @@ describe('job sheet PDF', () => {
     const pdf = await PDFDocument.load(await jobSheetPdf(order(140, 'राम थापा'), []));
     expect(pdf.getPageCount()).toBeGreaterThan(1);
   });
+
+  it('gives every garment of an order its own page', async () => {
+    const one = order(6);
+    const two = { ...one, items: [one.items[0], { ...one.items[0], title: 'Bespoke trousers in Navy twill' }] } as DeskOrder;
+    const pdf = await PDFDocument.load(await jobSheetPdf(two, [[], []]));
+    expect(pdf.getPageCount()).toBe(2);
+  });
 });

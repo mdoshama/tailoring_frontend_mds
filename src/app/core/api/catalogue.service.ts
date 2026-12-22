@@ -17,17 +17,18 @@ export interface PublicFabric {
   name: string;
   bunchCode: string | null;
   collection: string | null;
-  composition: string;
+  /** Optional technical details: a cloth is entered by brand, number, book, description and price. */
+  composition: string | null;
   superGrade: number | null;
   /** Shirtings: yarn count and ply, e.g. "100/2". Missing from older servers. */
   yarnCount?: string | null;
   /** SUITING or SHIRTING. Missing from older servers, where every cloth is a suiting. */
   use?: string;
-  weightGsm: number;
-  weave: string;
+  weightGsm: number | null;
+  weave: string | null;
   baseColour: string;
   colourName: string | null;
-  season: string;
+  season: string | null;
   pricePerMetre: number;
   imageUrl: string | null;
   thumbUrl: string | null;
@@ -40,10 +41,11 @@ export interface PublicLining {
   id: string;
   name: string;
   brand?: string | null;
+  /** The book the lining comes from. */
   collection?: string | null;
-  material: string;
-  quality: string;
-  pattern: string;
+  material: string | null;
+  quality: string | null;
+  pattern: string | null;
   baseColour: string;
   accentColour: string | null;
   colourName: string | null;
@@ -58,21 +60,23 @@ export interface PublicLining {
 export interface PublicButton {
   id: string;
   name: string;
-  material: string;
+  /** The book or card the button comes from. Missing from older servers. */
+  collection?: string | null;
+  material: string | null;
   finish?: string | null;
   /** SUIT (jackets, suits) or SHIRT. */
   garment?: string;
   baseColour: string;
   rimColour: string | null;
   colourName: string | null;
-  sizeLigne: number;
+  sizeLigne: number | null;
   pricePerSet: number;
   imageUrl: string | null;
   thumbUrl: string | null;
   description: string | null;
 }
 
-/** The shop's making charge and cloth usage for one garment and construction. */
+/** The shop's making charge (canvas included) and the cloth a regular size takes, for one garment and construction. */
 export interface PublicMakingPrice {
   id: string;
   garment: string;
@@ -81,6 +85,8 @@ export interface PublicMakingPrice {
   clothMetres: number;
   liningMetres: number;
   description: string | null;
+  /** The canvas's share of `makingPrice`, for a jacket, suit or three-piece suit. Missing from older servers. */
+  canvasPrice?: number | null;
 }
 
 /** A finishing trim. The shop's piping list is retired (customers choose any colour); still sent by the server, unused. */

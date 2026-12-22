@@ -86,6 +86,12 @@ export const routes: Routes = [
     title: `Your bag — ${brand}`,
   },
   {
+    path: 'checkout/:id',
+    canActivate: [customerGuard],
+    loadComponent: () => import('./features/checkout/checkout').then((m) => m.Checkout),
+    title: `Checkout — ${brand}`,
+  },
+  {
     path: 'account/orders/:id',
     canActivate: [customerGuard],
     loadComponent: () => import('./features/account/order-detail').then((m) => m.OrderDetail),

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiProblem } from '../../../core/http/api';
 import { AdminAuthService } from '../admin-auth.service';
+import { safeAdminPath } from '../admin.guard';
 
 @Component({
   selector: 'app-admin-login',
@@ -10,6 +11,11 @@ import { AdminAuthService } from '../admin-auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminLogin {
+  /** ?next=: the admin page to open after signing in. */
+  readonly next = input<string>();
+  /** ?expired=1: the person was signed out while working. */
+  readonly expired = input<string>();
+
   private readonly auth = inject(AdminAuthService);
   private readonly router = inject(Router);
 
@@ -29,7 +35,7 @@ export class AdminLogin {
     this.busy.set(true);
     try {
       await this.auth.login(email.trim(), password);
-      await this.router.navigate(['/admin']);
+      await this.router.navigateByUrl(safeAdminPath(this.next()));
     } catch (e) {
       const problem = e as ApiProblem;
       this.error.set(

@@ -37,7 +37,23 @@ export const ADMIN_ROUTES: Routes = [
         title: 'My account — MDs Bespoke Tailor',
       },
       // Admins only: stock, prices, measurement guide, the customer home page and the team.
-      ...(['fabrics', 'brands', 'linings', 'buttons', 'making', 'measurements', 'home'] as const).map((resource) => ({
+      {
+        path: 'prices',
+        canActivate: [roleGuard],
+        data: ADMIN_ONLY,
+        loadComponent: () => import('./prices/admin-prices').then((m) => m.AdminPrices),
+        title: 'Prices — MDs Bespoke Tailor',
+      },
+      {
+        path: 'checkout',
+        canActivate: [roleGuard],
+        data: ADMIN_ONLY,
+        loadComponent: () => import('./checkout/admin-checkout').then((m) => m.AdminCheckout),
+        title: 'Checkout — MDs Bespoke Tailor',
+      },
+      // The old address of the price list.
+      { path: 'making', redirectTo: 'prices', pathMatch: 'full' },
+      ...(['fabrics', 'brands', 'linings', 'buttons', 'measurements', 'home'] as const).map((resource) => ({
         path: resource,
         canActivate: [roleGuard],
         loadComponent: () => import('./resource-manager/resource-manager').then((m) => m.ResourceManager),

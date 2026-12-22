@@ -1,4 +1,5 @@
 import { PriceLine, Quote, lengthCost } from '../jacket-designer/jacket-pricing';
+import { clothLabel } from '../measure/cloth-allowance';
 import { WaistcoatDesign, WaistcoatOptions } from './waistcoat-options';
 
 const cents = (n: number) => Math.round(n * 100);
@@ -23,7 +24,7 @@ export function priceWaistcoat(d: WaistcoatDesign, o: WaistcoatOptions): Quote {
   if (cloth?.pricePerMetre === undefined) {
     missing.push('cloth price');
   } else if (rule) {
-    lines.push({ label: `Cloth, ${rule.clothMetres} m`, amount: lengthCost(cloth.pricePerMetre, rule.clothMetres) });
+    lines.push({ label: clothLabel(rule), amount: lengthCost(cloth.pricePerMetre, rule.clothMetres) });
   }
   // Lining and buttons are only missing when the shop offers some and the chosen one has no price.
   if (lining?.pricePerMetre !== undefined && rule) {

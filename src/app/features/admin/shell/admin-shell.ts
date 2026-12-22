@@ -20,7 +20,8 @@ const NAV: readonly NavGroup[] = [
     { path: '/admin/buttons', label: 'Buttons', icon: 'button' },
   ] },
   { title: 'Pricing and fit', adminOnly: true, links: [
-    { path: '/admin/making', label: 'Making prices', icon: 'price' },
+    { path: '/admin/prices', label: 'Prices', icon: 'price' },
+    { path: '/admin/checkout', label: 'Checkout', icon: 'orders' },
     { path: '/admin/measurements', label: 'Measurements', icon: 'ruler' },
   ] },
   { title: 'Website', adminOnly: true, links: [{ path: '/admin/home', label: 'Home page', icon: 'page' }] },

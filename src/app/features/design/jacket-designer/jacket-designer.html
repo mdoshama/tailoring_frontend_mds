@@ -170,6 +170,8 @@
                 <button type="button" [class.is-on]="measure().mode === 'own'" [attr.aria-pressed]="measure().mode === 'own'" (click)="setMeasureMode('own')">Measure myself</button>
                 <button type="button" [class.is-on]="measure().mode === 'fitting'" [attr.aria-pressed]="measure().mode === 'fitting'" (click)="setMeasureMode('fitting')">Measure me at a fitting</button>
               </div>
+              <app-body-size [draft]="measure()" [allowance]="allowance()" [required]="measure().mode === 'own'"
+                (changed)="setMeasure($event.key, $event.value)" (unit)="setUnit($event)" />
 
               @if (measure().mode === 'own') {
                 @let m = activeMeasure();
@@ -238,101 +240,44 @@
               @if (quote().total !== null) {
                 <div class="bill">
                   @for (l of quote().lines; track l.label) { <div><span>{{ l.label }}</span><span>{{ amount(l.amount) }}</span></div> }
-                  <div><span>Delivery</span><span>Free</span></div>
-                  <div><span>Sales tax</span><span>{{ payBy() === 'card' && !alreadyPlaced() ? 'Worked out at payment' : 'Confirmed by your tailor' }}</span></div>
-                  <div class="bill__total"><span>Subtotal</span><span>{{ priceText() }}</span></div>
+                  <div class="bill__total"><span>This garment</span><span>{{ priceText() }}</span></div>
                 </div>
-                <p class="fine">In US dollars. Any sales tax depends on your delivery address.</p>
+                <p class="fine">In US dollars. Delivery and any sales tax are added at checkout, where you see the full total before you place the order.</p>
               } @else {
-                <p class="fine">Your tailor confirms the price for this design. Send it to us and we will reply with a quote.</p>
+                <p class="fine">Your price shows here as soon as the points below are settled.</p>
               }
 
               @if (canOrder()) {
                 @if (customer.signedIn()) {
-                  <form class="form" (submit)="$event.preventDefault(); placeOrder()" novalidate>
-                    @if (!alreadyPlaced()) {
-                      <h2 class="review__h form__wide">How would you like to pay?</h2>
-                      <div class="payby form__wide" role="radiogroup" aria-label="How to pay">
-                        @if (payOptions().cash) {
-                          <button type="button" role="radio" class="payby__opt" [class.is-on]="payBy() === 'cash'" [attr.aria-checked]="payBy() === 'cash'" (click)="payBy.set('cash')">
-                            <span class="payby__name">Cash on delivery</span>
-                            <span class="payby__say">Place the order now and pay {{ priceText() }} in cash when your {{ noun }} arrives.</span>
-                          </button>
-                        }
-                        @if (payOptions().card) {
-                          <button type="button" role="radio" class="payby__opt" [class.is-on]="payBy() === 'card'" [attr.aria-checked]="payBy() === 'card'" (click)="payBy.set('card')">
-                            <span class="payby__name">Card or wallet</span>
-                            <span class="payby__say">Pay now on Stripe's secure page. Sales tax is added there for your address.</span>
-                          </button>
-                        }
-                      </div>
-
-                      @if (payBy() === 'cash') {
-                        <h2 class="review__h form__wide">Where should we deliver?</h2>
-                        <label class="form__wide">Full name
-                          <input #cn type="text" name="name" autocomplete="name" maxlength="120" [value]="contact().name" (input)="setContact('name', cn.value)" />
-                        </label>
-                        <label class="form__wide">Phone
-                          <input #cp type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="32" [value]="contact().phone" (input)="setContact('phone', cp.value)" />
-                        </label>
-                        <label class="form__wide">Delivery address
-                          <input #c1 type="text" name="address-line1" autocomplete="address-line1" maxlength="120" placeholder="Street address" [value]="contact().line1" (input)="setContact('line1', c1.value)" />
-                        </label>
-                        <label class="form__wide"><span class="sr">Apartment, suite or unit</span>
-                          <input #c2 type="text" name="address-line2" autocomplete="address-line2" maxlength="120" placeholder="Apartment, suite or unit (optional)" [value]="contact().line2" (input)="setContact('line2', c2.value)" />
-                        </label>
-                        <label>City
-                          <input #cc type="text" name="city" autocomplete="address-level2" maxlength="80" [value]="contact().city" (input)="setContact('city', cc.value)" />
-                        </label>
-                        <label>State
-                          <input #cr type="text" name="state" autocomplete="address-level1" maxlength="80" [value]="contact().region" (input)="setContact('region', cr.value)" />
-                        </label>
-                        <label>ZIP code
-                          <input #cz type="text" name="postal-code" autocomplete="postal-code" maxlength="16" [value]="contact().postalCode" (input)="setContact('postalCode', cz.value)" />
-                        </label>
-                        <label>Country
-                          <select #co name="country" autocomplete="country" (change)="setContact('country', co.value)">
-                            <option value="US" [selected]="contact().country === 'US'">United States</option>
-                            <option value="CA" [selected]="contact().country === 'CA'">Canada</option>
-                            <option value="GB" [selected]="contact().country === 'GB'">United Kingdom</option>
-                          </select>
-                        </label>
-                      }
-                    }
-
-                    <label class="form__wide">Note for your tailor (optional)
-                      <textarea #cnote name="note" rows="3" maxlength="1000" placeholder="For example: I prefer my sleeves a little short." [value]="note()" (input)="note.set(cnote.value)"></textarea>
-                    </label>
+                  <div class="form">
                     @if (placeError()) { <p class="form__error form__wide" role="alert">{{ placeError() }}</p> }
-                    <button type="submit" class="btn btn--primary form__wide" [disabled]="placing()">
-                      @if (placing()) { Sending… }
-                      @else if (alreadyPlaced()) { Save changes to my order }
-                      @else if (payBy() === 'cash') { Place order · pay {{ priceText() }} in cash on delivery }
-                      @else { Continue to secure payment }
+                    <button type="button" class="btn btn--primary form__wide" [disabled]="placing()" (click)="placeOrder()">
+                      @if (placing()) { Saving… } @else { {{ sendLabel() }} · {{ priceText() }} }
                     </button>
-                  </form>
+                    @if (!editing()) {
+                      <button type="button" class="btn btn--ghost form__wide" [disabled]="placing()" (click)="placeOrder('bag')">Add to bag and design another garment</button>
+                    }
+                  </div>
                   <ul class="assure">
                     @if (alreadyPlaced()) {
                       <li><b>Your tailor sees the change.</b> The order keeps its number and its place, and the change is noted in its history.</li>
-                    } @else if (payBy() === 'cash') {
-                      <li><b>Nothing to pay today.</b> You pay in cash when your {{ noun }} is delivered.</li>
-                      <li><b>Change your mind freely.</b> You can change or cancel the order from your account until your tailor confirms it.</li>
                     } @else {
-                      <li><b>Secure payment by Stripe.</b> You pay on Stripe's own page by card or wallet. We never see or store your card number.</li>
-                      <li><b>Delivery address next.</b> You enter it once, on the payment page. Delivery is free.</li>
+                      <li><b>Next: delivery and your bill.</b> Checkout asks where to deliver and shows the full total, with delivery and any sales tax, before you place the order.</li>
+                      <li><b>Pay in cash on delivery.</b> Nothing is charged online, and you can change or cancel the order until your tailor confirms it.</li>
                     }
                     <li><b>Checked before cutting.</b> Your tailor reviews your design and measurements and contacts you before any cloth is cut.</li>
                   </ul>
                   <p class="fine">Signed in as {{ customer.profile()?.email }}. Every order is kept in your account.</p>
                 } @else {
                   <div class="signin">
-                    <h2 class="review__h">Sign in to place your order</h2>
+                    <h2 class="review__h">Sign in to continue</h2>
                     <p class="fine">We email you a six-digit code. No password. Your design is kept exactly as it is.</p>
                     <a class="btn btn--primary" routerLink="/sign-in" [queryParams]="{ next: signInUrl() }">Sign in or create an account</a>
                   </div>
                 }
-              } @else if (canSend()) {
-                <a class="btn btn--primary" [href]="quoteUrl()">Request a quote by email</a>
+              } @else {
+                <app-checkout-todo [todos]="todos()" (go)="goToStep($event)" (retry)="retry()" />
+                @if (canSend()) { <a class="btn btn--secondary quote" [href]="quoteUrl()">Ask for a quote by email instead</a> }
               }
               <p class="details__links"><a routerLink="/contact">Book a fitting instead</a><button type="button" (click)="reset()">Start again</button></p>
             }

@@ -50,3 +50,8 @@
   .track { font-size: 11px; }
   .list div { grid-template-columns: 104px minmax(0, 1fr); }
 }
+
+// One garment's own total, and the small actions under a card.
+.bill__garment { color: var(--color-text) !important; font-weight: 600; }
+.row--item { margin-top: 14px; gap: 6px 20px; }
+.link--danger { color: #b3261e; }

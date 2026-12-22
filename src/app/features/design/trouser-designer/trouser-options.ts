@@ -72,7 +72,8 @@ export interface TrouserGroup {
 export interface TrouserStep { id: string; title: string; view: TrouserView; groups: readonly TrouserGroup[] }
 
 /** The shop's charge to make one pair, and the cloth it uses. */
-export interface TrouserMaking { makingPrice: number; clothMetres: number }
+/** `extraClothMetres` is the part of `clothMetres` added for the customer's size. */
+export interface TrouserMaking { makingPrice: number; clothMetres: number; extraClothMetres?: number }
 
 /** Everything the trouser designer can offer. */
 export interface TrouserOptions {

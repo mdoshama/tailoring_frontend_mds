@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { OrderService } from '../../api/order.service';
 import { CustomerAuthService } from '../../auth/customer-auth.service';
 
 interface NavLink {
@@ -17,10 +18,17 @@ interface NavLink {
 export class SiteHeader {
   protected readonly menuOpen = signal(false);
   protected readonly customer = inject(CustomerAuthService);
+  private readonly orders = inject(OrderService);
+  protected readonly bagCount = this.orders.bagCount;
 
   constructor() {
     // Shows the signed-in badge after a page refresh.
     void this.customer.restore();
+    // The bag belongs to the account: count it whenever someone is signed in, and empty it when they sign out.
+    effect(() => {
+      const signedIn = this.customer.signedIn();
+      untracked(() => (signedIn ? void this.orders.refreshBagCount() : this.orders.bagCount.set(0)));
+    });
   }
 
   protected readonly links: readonly NavLink[] = [

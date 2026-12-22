@@ -1,3 +1,4 @@
+import { clothLabel } from '../measure/cloth-allowance';
 import { DesignOptions, JacketDesign, Making } from './jacket-options';
 
 export interface PriceLine { label: string; amount: number }
@@ -6,6 +7,8 @@ export interface PriceLine { label: string; amount: number }
 export interface Quote { lines: readonly PriceLine[]; total: number | null; missing: readonly string[] }
 
 const cents = (n: number) => Math.round(n * 100);
+/** How each canvas is named on the bill; the server uses the same words. */
+const CANVAS_NAMES: Record<string, string> = { full: 'Full canvas', half: 'Half canvas', fused: 'Fused' };
 
 /**
  * A price per metre times a length, to the cent, rounding half up.
@@ -22,7 +25,8 @@ export function makingRule(d: JacketDesign, o: DesignOptions): Making | undefine
 
 /**
  * Price = cloth per metre × cloth metres + lining per metre × lining metres
- *       + buttons per set + the making price for the chosen construction.
+ *       + buttons per set + the making charge + the chosen canvas.
+ * The cloth metres include any extra the customer's size takes.
  * Metres and the making price come from the admin's making-price rule for that construction.
  * An item priced at 0 stays on the bill, shown as "Included". The server repeats this sum when an
  * order is placed and refuses the order if its total is different.
@@ -41,7 +45,7 @@ export function priceJacket(d: JacketDesign, o: DesignOptions): Quote {
   if (cloth?.pricePerMetre === undefined) {
     missing.push('cloth price');
   } else if (rule) {
-    lines.push({ label: `Cloth, ${rule.clothMetres} m`, amount: lengthCost(cloth.pricePerMetre, rule.clothMetres) });
+    lines.push({ label: clothLabel(rule), amount: lengthCost(cloth.pricePerMetre, rule.clothMetres) });
   }
   // Lining and buttons are only missing when the shop offers some and the chosen one has no price.
   if (lining?.pricePerMetre !== undefined && rule) {
@@ -55,8 +59,13 @@ export function priceJacket(d: JacketDesign, o: DesignOptions): Quote {
     missing.push('button price');
   }
   // Piping, thread colours and the monogram are included in the making, whatever colour is chosen.
+  // The canvas is its own line when the shop prices it on its own: making and canvas together are the making charge.
   if (rule) {
-    lines.push({ label: 'Making', amount: rule.makingPrice });
+    const canvas = rule.canvasPrice;
+    lines.push({ label: 'Making', amount: canvas === undefined ? rule.makingPrice : (cents(rule.makingPrice) - cents(canvas)) / 100 });
+    if (canvas !== undefined) {
+      lines.push({ label: CANVAS_NAMES[rule.construction] ?? 'Canvas', amount: canvas });
+    }
   }
   const total = missing.length ? null : lines.reduce((sum, l) => sum + cents(l.amount), 0) / 100;
   return { lines, total, missing };

@@ -163,6 +163,7 @@ describe('shirt catalogue and orders', () => {
 
   it('reads an ordered shirt back into a design, ignoring anything the studio does not know', () => {
     const item: OrderItem = {
+      id: 'item-1',
       garment: 'SHIRT', title: 'Shirt', measurementMode: 'FITTING', measurementUnit: 'IN', measurements: [], priceLines: [], total: 0,
       options: ([['fabric', '00000000-0000-4000-8000-000000000001'], ['quantity', '3'], ['collar', 'cutaway'], ['cuff', 'french'], ['thread', '#A3242B'],
         ['monogram', 'text', 'N.S.'], ['monoPlace', 'waist'], ['front', '<script>'], ['lapel', 'peak']] as [string, string, string?][])

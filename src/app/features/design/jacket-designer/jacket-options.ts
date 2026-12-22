@@ -204,7 +204,11 @@ export interface ButtonOption extends Choice {
   pricePerSet?: number;
 }
 /** The shop's charge to make a jacket with one construction, and the cloth it uses. */
-export interface Making { construction: string; makingPrice: number; clothMetres: number; liningMetres: number }
+/**
+ * `makingPrice` is the whole making charge for this construction; `canvasPrice` is the canvas's share of it, when the
+ * shop prices the canvas on its own. `extraClothMetres` is the part of `clothMetres` added for the customer's size.
+ */
+export interface Making { construction: string; makingPrice: number; clothMetres: number; liningMetres: number; canvasPrice?: number; extraClothMetres?: number }
 
 /** Everything the designer can offer. */
 export interface DesignOptions {

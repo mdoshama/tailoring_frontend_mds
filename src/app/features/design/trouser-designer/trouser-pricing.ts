@@ -1,4 +1,5 @@
 import { PriceLine, Quote, lengthCost } from '../jacket-designer/jacket-pricing';
+import { clothLabel } from '../measure/cloth-allowance';
 import { TrouserDesign, TrouserOptions, trouserCount } from './trouser-options';
 
 const cents = (n: number) => Math.round(n * 100);
@@ -22,7 +23,7 @@ export function priceTrouser(d: TrouserDesign, o: TrouserOptions): Quote {
   if (cloth?.pricePerMetre === undefined) {
     missing.push('cloth price');
   } else if (rule) {
-    lines.push({ label: `Cloth, ${rule.clothMetres} m`, amount: lengthCost(cloth.pricePerMetre, rule.clothMetres) });
+    lines.push({ label: clothLabel(rule), amount: lengthCost(cloth.pricePerMetre, rule.clothMetres) });
   }
   // Buttons are only missing when the shop offers some and the chosen set has no price.
   if (buttons?.pricePerSet !== undefined) {

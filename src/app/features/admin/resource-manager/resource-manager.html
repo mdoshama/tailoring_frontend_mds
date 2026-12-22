@@ -1,3 +1,93 @@
+<!-- One field of the form, whatever its kind. Used for the everyday fields and for those under "More details". -->
+<ng-template #fieldTpl let-f>
+  <div class="field" [class.field--full]="!f.half" [class.has-error]="fieldErrors()[f.key]">
+    @switch (f.type) {
+      @case ('checkbox') {
+        <label class="field__check">
+          <input type="checkbox" [checked]="flag(f.key)" (change)="set(f.key, check.checked)" #check />
+          <span>{{ f.label }}</span>
+        </label>
+      }
+      @case ('image') {
+        <span class="field__label" [id]="'lbl-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</span>
+        <div class="photo">
+          <div class="photo__frame">
+            @if (previewUrl(); as url) {
+              <img [src]="url" alt="Uploaded photo preview" />
+            } @else {
+              <span>{{ uploading() ? 'Uploading…' : 'No photo' }}</span>
+            }
+          </div>
+          <div class="photo__actions">
+            <label class="btn btn--secondary btn--small photo__pick">
+              {{ previewUrl() ? 'Replace photo' : 'Choose photo' }}
+              <input type="file" accept="image/jpeg,image/png" [attr.aria-labelledby]="'lbl-' + f.key" (change)="onFile(file, f.key)" #file />
+            </label>
+            @if (previewUrl()) {
+              <button type="button" class="link" (click)="set(f.key, null)">Remove</button>
+            }
+          </div>
+        </div>
+      }
+      @case ('select') {
+        <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
+        <select [id]="'f-' + f.key" [value]="text(f.key)" (change)="set(f.key, sel.value)" #sel>
+          <option value="">Choose…</option>
+          @for (o of options(f); track o.value) {
+            <option [value]="o.value" [selected]="o.value === text(f.key)">{{ o.label }}</option>
+          }
+        </select>
+        @if (f.optionsFrom === 'brands' && options(f).length === 0) {
+          <p class="field__hint">Add a brand first (Brands tab).</p>
+        }
+      }
+      @case ('textarea') {
+        <label class="field__label" [for]="'f-' + f.key">{{ f.label }}</label>
+        <textarea [id]="'f-' + f.key" rows="3" [attr.maxlength]="f.max" [value]="text(f.key)" (input)="set(f.key, ta.value)" #ta></textarea>
+      }
+      @case ('colour') {
+        <span class="field__label" [id]="'lbl-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</span>
+        <div class="colour">
+          @if (hasColour(f.key)) {
+            <input type="color" [value]="text(f.key)" [attr.aria-labelledby]="'lbl-' + f.key" (input)="set(f.key, col.value)" #col />
+            <code>{{ text(f.key) }}</code>
+            @if (!f.required) {
+              <button type="button" class="link" (click)="set(f.key, null)">Clear</button>
+            }
+          } @else {
+            <button type="button" class="btn btn--secondary btn--small" (click)="set(f.key, '#808080')">Choose colour</button>
+          }
+        </div>
+      }
+      @case ('number') {
+        <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
+        <input [id]="'f-' + f.key" type="number" [attr.inputmode]="f.step ? 'decimal' : 'numeric'" [attr.step]="f.step ?? 1" [attr.min]="f.min" [attr.max]="f.max" [value]="text(f.key)" (input)="setNumber(f.key, num.value)" #num />
+      }
+      @case ('money') {
+        <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
+        <input [id]="'f-' + f.key" type="number" inputmode="decimal" step="0.01" [attr.min]="f.min" [value]="text(f.key)" (input)="setNumber(f.key, money.value)" #money />
+      }
+      @default {
+        <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
+        <input [id]="'f-' + f.key" type="text" [attr.maxlength]="f.max" [attr.placeholder]="f.placeholder" [attr.list]="f.book ? 'rm-books' : null" autocomplete="off"
+          [value]="text(f.key)" (input)="f.book ? setBook(f.key, txt.value) : set(f.key, txt.value)" #txt />
+        @if (f.book) {
+          <datalist id="rm-books">
+            @for (b of books(); track b) { <option [value]="b"></option> }
+          </datalist>
+        }
+      }
+    }
+    @if (fieldErrors()[f.key]) {
+      <p class="field__error" role="alert">{{ fieldErrors()[f.key] }}</p>
+    } @else if (f.book && bookNote()) {
+      <p class="field__hint field__hint--note" role="status">{{ bookNote() }}</p>
+    } @else if (f.hint) {
+      <p class="field__hint">{{ f.hint }}</p>
+    }
+  </div>
+</ng-template>
+
 <header class="rm__head">
   <div>
     <h1>{{ schema().title }}</h1>
@@ -21,92 +111,26 @@
   <form class="rm__form" (submit)="save($event)" novalidate>
     <h2 id="resource-form-title" tabindex="-1">{{ editing() === 'bulk' ? 'Add many ' + schema().title.toLowerCase() : editing() === 'new' ? 'New ' + schema().singular : 'Edit ' + schema().singular }}</h2>
     @if (editing() === 'bulk') {
-      <p class="rm__lead">Fill in what they all share, such as the book, composition and price. Then add the photos: each photo becomes one {{ schema().singular }}, named after its file. Colour is taken from each photo; stock and anything else that differs can be set afterwards with Edit.</p>
+      <p class="rm__lead">Fill in what they all share: the book, the description and the price. Then add the photos: each photo becomes one {{ schema().singular }}, named after its file. Colour is taken from each photo; stock and anything else that differs can be set afterwards with Edit.</p>
     } @else if (copyOf()) {
       <p class="rm__lead">Copied from “{{ copyOf() }}”. Change the name, add this one’s photo and save.</p>
     }
     <div class="rm__grid">
-      @for (f of formFields(); track f.key) {
-        <div class="field" [class.field--full]="!f.half" [class.has-error]="fieldErrors()[f.key]">
-          @switch (f.type) {
-            @case ('checkbox') {
-              <label class="field__check">
-                <input type="checkbox" [checked]="flag(f.key)" (change)="set(f.key, check.checked)" #check />
-                <span>{{ f.label }}</span>
-              </label>
-            }
-            @case ('image') {
-              <span class="field__label" [id]="'lbl-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</span>
-              <div class="photo">
-                <div class="photo__frame">
-                  @if (previewUrl(); as url) {
-                    <img [src]="url" alt="Uploaded photo preview" />
-                  } @else {
-                    <span>{{ uploading() ? 'Uploading…' : 'No photo' }}</span>
-                  }
-                </div>
-                <div class="photo__actions">
-                  <label class="btn btn--secondary btn--small photo__pick">
-                    {{ previewUrl() ? 'Replace photo' : 'Choose photo' }}
-                    <input type="file" accept="image/jpeg,image/png" [attr.aria-labelledby]="'lbl-' + f.key" (change)="onFile(file, f.key)" #file />
-                  </label>
-                  @if (previewUrl()) {
-                    <button type="button" class="link" (click)="set(f.key, null)">Remove</button>
-                  }
-                </div>
-              </div>
-            }
-            @case ('select') {
-              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
-              <select [id]="'f-' + f.key" [value]="text(f.key)" (change)="set(f.key, sel.value)" #sel>
-                <option value="">Choose…</option>
-                @for (o of options(f); track o.value) {
-                  <option [value]="o.value" [selected]="o.value === text(f.key)">{{ o.label }}</option>
-                }
-              </select>
-              @if (f.optionsFrom === 'brands' && options(f).length === 0) {
-                <p class="field__hint">Add a brand first (Brands tab).</p>
-              }
-            }
-            @case ('textarea') {
-              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}</label>
-              <textarea [id]="'f-' + f.key" rows="3" [attr.maxlength]="f.max" [value]="text(f.key)" (input)="set(f.key, ta.value)" #ta></textarea>
-            }
-            @case ('colour') {
-              <span class="field__label" [id]="'lbl-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</span>
-              <div class="colour">
-                @if (hasColour(f.key)) {
-                  <input type="color" [value]="text(f.key)" [attr.aria-labelledby]="'lbl-' + f.key" (input)="set(f.key, col.value)" #col />
-                  <code>{{ text(f.key) }}</code>
-                  @if (!f.required) {
-                    <button type="button" class="link" (click)="set(f.key, null)">Clear</button>
-                  }
-                } @else {
-                  <button type="button" class="btn btn--secondary btn--small" (click)="set(f.key, '#808080')">Choose colour</button>
-                }
-              </div>
-            }
-            @case ('number') {
-              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
-              <input [id]="'f-' + f.key" type="number" [attr.inputmode]="f.step ? 'decimal' : 'numeric'" [attr.step]="f.step ?? 1" [attr.min]="f.min" [attr.max]="f.max" [value]="text(f.key)" (input)="setNumber(f.key, num.value)" #num />
-            }
-            @case ('money') {
-              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
-              <input [id]="'f-' + f.key" type="number" inputmode="decimal" step="0.01" [attr.min]="f.min" [value]="text(f.key)" (input)="setNumber(f.key, money.value)" #money />
-            }
-            @default {
-              <label class="field__label" [for]="'f-' + f.key">{{ f.label }}@if (f.required) {<b aria-hidden="true"> *</b>}</label>
-              <input [id]="'f-' + f.key" type="text" [attr.maxlength]="f.max" [attr.placeholder]="f.placeholder" [value]="text(f.key)" (input)="set(f.key, txt.value)" #txt />
-            }
-          }
-          @if (fieldErrors()[f.key]) {
-            <p class="field__error" role="alert">{{ fieldErrors()[f.key] }}</p>
-          } @else if (f.hint) {
-            <p class="field__hint">{{ f.hint }}</p>
-          }
-        </div>
+      @for (f of mainFields(); track f.key) {
+        <ng-container [ngTemplateOutlet]="fieldTpl" [ngTemplateOutletContext]="{ $implicit: f }" />
       }
     </div>
+    @if (moreFields().length) {
+      <details class="rm__more" [open]="moreOpen()">
+        <summary>More details <span>(optional)</span></summary>
+        <p class="rm__lead">Nothing here is needed to sell the item. Fill in what you know and want customers to read.</p>
+        <div class="rm__grid">
+          @for (f of moreFields(); track f.key) {
+            <ng-container [ngTemplateOutlet]="fieldTpl" [ngTemplateOutletContext]="{ $implicit: f }" />
+          }
+        </div>
+      </details>
+    }
     @if (editing() === 'bulk') {
       <div class="drop" [class.is-over]="dragOver()" (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
         <p class="drop__text">Drag the photos here, or</p>
@@ -114,7 +138,7 @@
           Choose photos
           <input type="file" accept="image/jpeg,image/png" multiple [disabled]="saving()" (change)="onPick(many)" #many />
         </label>
-        <p class="field__hint">JPEG or PNG, up to 8 MB each, up to 300 at a time. Tip: name the files after the cloth numbers before you add them.</p>
+        <p class="field__hint">JPEG or PNG, up to 8 MB each, up to 300 at a time. Tip: name each file after its number before you add them, and the numbers are filled in for you.</p>
       </div>
       @if (rows().length) {
         <p class="bulk__count" role="status">{{ rowsLeft() }} to add</p>
@@ -122,7 +146,7 @@
           @for (r of rows(); track r.id) {
             <li class="bulk__row" [class.is-failed]="r.state === 'failed'" [class.is-done]="r.state === 'done'">
               <img class="bulk__photo" [src]="r.preview" alt="" loading="lazy" decoding="async" />
-              <input type="text" class="bulk__name" maxlength="120" [attr.aria-label]="'Name for ' + r.file.name" placeholder="Name" [value]="r.name" [disabled]="saving() || r.state === 'done'" (input)="setRow(r.id, { name: nm.value })" #nm />
+              <input type="text" class="bulk__name" maxlength="120" [attr.aria-label]="'Name for ' + r.file.name" placeholder="Number or name" [value]="r.name" [disabled]="saving() || r.state === 'done'" (input)="setRow(r.id, { name: nm.value })" #nm />
               @if (bulkCode()) {
                 <input type="text" class="bulk__code" maxlength="60" [attr.aria-label]="'Book number for ' + r.file.name" placeholder="Book number" [value]="r.code" [disabled]="saving() || r.state === 'done'" (input)="setRow(r.id, { code: cd.value })" #cd />
               }

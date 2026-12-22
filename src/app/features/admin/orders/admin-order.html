@@ -4,7 +4,7 @@
     <div>
       <p class="pg__crumb"><a routerLink="/admin/orders">‹ Orders</a></p>
       <h1>{{ o.orderNumber }} <span class="pill" [attr.data-status]="o.status">{{ label[o.status] }}</span></h1>
-      <p>Placed {{ o.placedAt | date: 'd MMMM y, HH:mm' }}@if (o.contact) { · {{ o.contact.name }} }</p>
+      <p>{{ o.status === 'PENDING_PAYMENT' ? 'Bag started' : 'Placed' }} {{ o.placedAt | date: 'd MMMM y, HH:mm' }}@if (o.items.length > 1) { · {{ o.items.length }} garments }@if (o.contact) { · {{ o.contact.name }} }</p>
     </div>
     <div class="head__right">
       @if (o.total !== null) { <span class="head__total">{{ money(o.total) }}</span> }
@@ -23,8 +23,20 @@
         <section class="card">
           <h2 class="card__title">{{ item.title }}</h2>
           <app-order-picture [item]="item" />
+          @let parts = split(item);
+          <h3 class="card__sub">Cutting list</h3>
+          <dl class="dl dl--cut">
+            @for (opt of parts.cutting; track opt.key) {
+              <div [class.is-cut]="opt.key === 'clothCut' || opt.key === 'liningCut'"><dt>{{ opt.name }}</dt><dd>{{ opt.label }}</dd></div>
+            }
+          </dl>
+          @if (sized(item)) {
+            <p class="flag">This customer is larger or taller than a regular size, so extra cloth is allowed for. Check the measurements below against the height and weight before cutting.</p>
+          }
+
+          <h3 class="card__sub">Design</h3>
           <dl class="dl">
-            @for (opt of item.options; track opt.key) { <div><dt>{{ opt.name }}</dt><dd>{{ opt.label }}</dd></div> }
+            @for (opt of parts.design; track opt.key) { <div><dt>{{ opt.name }}</dt><dd>{{ opt.label }}</dd></div> }
           </dl>
 
           <h3 class="card__sub">Measurements</h3>
@@ -41,7 +53,7 @@
             <h3 class="card__sub">Bill</h3>
             <dl class="dl dl--bill">
               @for (l of item.priceLines; track $index) { <div><dt>{{ l.label }}</dt><dd>{{ l.amount > 0 ? money(l.amount) : 'Included' }}</dd></div> }
-              <div class="sum"><dt>Subtotal</dt><dd>{{ money(item.total) }}</dd></div>
+              <div class="sum"><dt>This garment</dt><dd>{{ money(item.total) }}</dd></div>
             </dl>
           } @else if (o.note) {
             <h3 class="card__sub">Customer's note</h3>
@@ -70,7 +82,7 @@
             }
             <button type="button" class="btn btn--plain" [disabled]="busy() || !note().trim()" (click)="addNote()">Save note only</button>
           </div>
-          @if (o.status === 'PENDING_PAYMENT') { <p class="soft sm">Waiting for the customer to finish checkout. It moves to you by itself once they place it.</p> }
+          @if (o.status === 'PENDING_PAYMENT') { <p class="soft sm">Waiting in the customer's bag. It moves to you by itself once they check out.</p> }
           @if (o.status === 'SUBMITTED' && (!o.payment || o.payment.status === 'UNPAID')) { <p class="soft sm">Until you confirm it, the customer may still change or cancel this order.</p> }
           @if (!desk.nextStatuses.length) { <p class="soft sm">This order is finished; its step can no longer change.</p> }
         </section>
@@ -98,12 +110,17 @@
           <dl class="dl dl--bill">
             <div><dt>Subtotal</dt><dd>{{ money(pay.subtotal) }}</dd></div>
             @if (pay.discount > 0) { <div><dt>Discount</dt><dd>− {{ money(pay.discount) }}</dd></div> }
+            @if (pay.tax > 0) { <div><dt>Sales tax{{ pay.taxRatePercent ? ' (' + rate(pay.taxRatePercent) + ')' : '' }}</dt><dd>{{ money(pay.tax) }}</dd></div> }
             <div><dt>Delivery</dt><dd>{{ pay.shipping > 0 ? money(pay.shipping) : 'Free' }}</dd></div>
-            <div><dt>Sales tax</dt><dd>{{ pay.method === 'CARD' ? money(pay.tax) : 'Not charged online' }}</dd></div>
             <div class="sum"><dt>{{ pay.status === 'UNPAID' ? (pay.method === 'CASH' ? 'Cash to collect' : 'Total') : 'Total received' }}</dt><dd>{{ money(pay.total) }}</dd></div>
           </dl>
           @if (pay.paidAt) { <p class="soft sm">Paid {{ pay.paidAt | date: 'd MMM y, HH:mm' }}{{ pay.method === 'CARD' ? ' through Stripe' : ' in cash' }}.@if (pay.stripePaymentIntent) { Reference {{ pay.stripePaymentIntent }}.}</p> }
-          @if (o.status === 'PENDING_PAYMENT') { <p class="soft sm">The customer has saved this design but has not placed the order. Do not start work.</p> }
+          @if (o.status === 'PENDING_PAYMENT') { <p class="soft sm">This is still in the customer's bag: they have not checked out. Do not start work.</p> }
+          @else if (o.contact) {
+            <div class="actions noprint">
+              <button type="button" class="btn btn--plain btn--small" [disabled]="makingPdf()" (click)="downloadReceipt()">Download {{ receiptName(o).toLowerCase() }} (PDF)</button>
+            </div>
+          }
           @else if (pay.status === 'UNPAID' && pay.method === 'CASH') { <p class="soft sm">The customer pays in cash when the garment is delivered.</p> }
           @else if (pay.status === 'UNPAID') { <p class="soft sm">No payment has been taken for this order.</p> }
           @if (pay.cashReceivable) {

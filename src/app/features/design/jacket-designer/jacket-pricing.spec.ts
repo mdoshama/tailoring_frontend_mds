@@ -65,3 +65,27 @@ describe('priceJacket', () => {
     expect(priceJacket({ ...DESIGN, fabric: 'gone' }, OPTIONS).missing).toContain('cloth price');
   });
 });
+
+describe('priceJacket with the canvas priced on its own', () => {
+  const cloth = { id: 'c', label: 'Navy', note: '', base: '#000000', accent: '#000000', edge: '#000000', pattern: 'solid', grain: [1, 1, 1], pricePerMetre: 100 } as unknown as DesignOptions['fabrics'][number];
+  const options = (making: DesignOptions['making']): DesignOptions => ({ source: 'live', fabrics: [cloth], linings: [], buttons: [], making, brands: [] });
+  const design = { ...DEFAULT_DESIGN, fabric: 'c', construction: 'half' };
+
+  it('shows making and canvas as two lines that add up to the making charge', () => {
+    const quote = priceJacket(design, options([{ construction: 'half', makingPrice: 550, canvasPrice: 150, clothMetres: 2.25, liningMetres: 1.5 }]));
+    expect(quote.lines).toEqual([{ label: 'Cloth, 2.25 m', amount: 225 }, { label: 'Making', amount: 400 }, { label: 'Half canvas', amount: 150 }]);
+    expect(quote.total).toBe(775);
+  });
+
+  it('keeps an included canvas on the bill at nothing', () => {
+    const quote = priceJacket({ ...design, construction: 'fused' }, options([{ construction: 'fused', makingPrice: 400, canvasPrice: 0, clothMetres: 2.25, liningMetres: 1.5 }]));
+    expect(quote.lines.map((l) => l.label)).toEqual(['Cloth, 2.25 m', 'Making', 'Fused']);
+    expect(quote.total).toBe(625);
+  });
+
+  it('charges the extra cloth a larger size takes and says so', () => {
+    const quote = priceJacket(design, options([{ construction: 'half', makingPrice: 550, canvasPrice: 150, clothMetres: 2.5, extraClothMetres: 0.25, liningMetres: 1.5 }]));
+    expect(quote.lines[0]).toEqual({ label: 'Cloth, 2.5 m (0.25 m extra for size)', amount: 250 });
+    expect(quote.total).toBe(800);
+  });
+});

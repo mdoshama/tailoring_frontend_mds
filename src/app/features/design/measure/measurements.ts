@@ -1,4 +1,5 @@
 import { PublicMeasurement } from '../../../core/api/catalogue.service';
+import { Body } from './cloth-allowance';
 
 /** One measurement the customer is asked for, as the shop's guide describes it. */
 export interface MeasureDef {
@@ -180,3 +181,109 @@ export const SUIT_MEASURES: readonly MeasureDef[] = [
   ...only(TROUSER_MEASURES, 'trouser_waist', 'thigh', 'knee', 'leg_opening', 'rise', 'inseam', 'outseam').map((d) => (d.code === 'trouser_waist' ? { ...d, name: 'Trouser waist' } : d)),
 ];
 export const THREE_PIECE_MEASURES: readonly MeasureDef[] = [...SUIT_MEASURES, WAISTCOAT_LENGTH];
+
+// ---------- height and weight ----------
+
+/** Height and weight are kept with the measurements, under these two names, typed in the unit shown (in or cm, lb or kg). */
+export const HEIGHT = 'height';
+export const WEIGHT = 'weight';
+const BODY_KEYS: readonly string[] = [HEIGHT, WEIGHT];
+const KG_PER_LB = 0.45359237;
+/** The server accepts heights and weights inside these limits. */
+const HEIGHT_CM = [120, 230] as const;
+const WEIGHT_KG = [30, 250] as const;
+
+/** The customer's height in centimetres to one decimal place; null when it is empty, not a number or not a person's height. */
+export function heightCm(m: MeasureDraft): number | null {
+  const cm = toCm(m.entered[HEIGHT], m.unit);
+  return cm !== null && cm >= HEIGHT_CM[0] && cm <= HEIGHT_CM[1] ? cm : null;
+}
+
+/** The customer's weight in kilograms to one decimal place (typed in pounds when the unit is inches); null when unusable. */
+export function weightKg(m: MeasureDraft): number | null {
+  const raw = (m.entered[WEIGHT] ?? '').trim().replace(',', '.');
+  if (!/^\d{1,3}(\.\d{0,2})?$/.test(raw)) {
+    return null;
+  }
+  const kg = Math.round((m.unit === 'in' ? Number(raw) * KG_PER_LB : Number(raw)) * 10) / 10;
+  return kg >= WEIGHT_KG[0] && kg <= WEIGHT_KG[1] ? kg : null;
+}
+
+/** Why the typed height cannot be used; null when it is fine or still empty. */
+export function heightError(m: MeasureDraft): string | null {
+  if (!(m.entered[HEIGHT] ?? '').trim() || heightCm(m) !== null) {
+    return null;
+  }
+  return m.unit === 'in' ? 'Enter your height in feet and inches, for example 5 ft 10 in.' : 'Enter your height in centimetres, for example 178.';
+}
+
+export function weightError(m: MeasureDraft): string | null {
+  if (!(m.entered[WEIGHT] ?? '').trim() || weightKg(m) !== null) {
+    return null;
+  }
+  return m.unit === 'in' ? 'Enter your weight in pounds, for example 180.' : 'Enter your weight in kilograms, for example 82.';
+}
+
+/** Height and weight are asked for with a customer's own measurements; at a fitting the tailor takes them. */
+export function bodyDone(m: MeasureDraft): boolean {
+  return m.mode === 'fitting' ? heightError(m) === null && weightError(m) === null : heightCm(m) !== null && weightKg(m) !== null;
+}
+
+/** What the order request carries: only values the server will accept. */
+export function bodyFields(m: MeasureDraft): { heightCm: number | null; weightKg: number | null } {
+  return { heightCm: heightCm(m), weightKg: weightKg(m) };
+}
+
+/**
+ * What is known of the customer's size, for the cloth allowance: height and weight when given, and the girths among
+ * their own measurements. Only measurements the shop asks for and that pass its checks count, as on the server.
+ */
+export function bodyOf(m: MeasureDraft, defs: readonly MeasureDef[]): Body {
+  const girth = (code: string): number | null => {
+    const def = defs.find((d) => d.code === code);
+    if (m.mode !== 'own' || !def || measureError(def, m.entered[code], m.unit) !== null) {
+      return null;
+    }
+    return toCm(m.entered[code], m.unit);
+  };
+  return {
+    heightCm: heightCm(m), weightKg: weightKg(m),
+    chestCm: girth('chest'), waistCm: girth('waist'), hipCm: girth('hip'), trouserWaistCm: girth('trouser_waist'), seatCm: girth('seat'),
+  };
+}
+
+/** Everything typed, shown in another unit: lengths between inches and centimetres, weight between pounds and kilograms. */
+export function convertEntered(m: MeasureDraft, unit: Unit): Record<string, string> {
+  const entered: Record<string, string> = {};
+  for (const [code, text] of Object.entries(m.entered)) {
+    if (code === WEIGHT) {
+      const kg = weightKg(m);
+      entered[code] = kg === null ? text : String(unit === 'in' ? Math.round(kg / KG_PER_LB) : Math.round(kg * 10) / 10);
+    } else if (code === HEIGHT) {
+      const cm = heightCm(m);
+      // Height is typed in whole inches or whole centimetres.
+      entered[code] = cm === null ? text : String(unit === 'in' ? Math.round(cm / CM_PER_INCH) : Math.round(cm));
+    } else {
+      const cm = toCm(text, m.unit);
+      entered[code] = cm === null ? text : fromCm(cm, unit);
+    }
+  }
+  return entered;
+}
+
+/** The measurements, height and weight stored on a placed order, as the studio's text boxes hold them. */
+export function enteredFromOrder(
+  item: { measurements: readonly { code: string; valueCm: number }[]; options: readonly { key: string; value: string }[] },
+  unit: Unit,
+): Record<string, string> {
+  const entered: Record<string, string> = Object.fromEntries(item.measurements.filter((x) => !BODY_KEYS.includes(x.code)).map((x) => [x.code, fromCm(x.valueCm, unit)]));
+  const height = Number(item.options.find((o) => o.key === HEIGHT)?.value);
+  const weight = Number(item.options.find((o) => o.key === WEIGHT)?.value);
+  if (Number.isFinite(height) && height > 0) {
+    entered[HEIGHT] = String(unit === 'in' ? Math.round(height / CM_PER_INCH) : Math.round(height * 10) / 10);
+  }
+  if (Number.isFinite(weight) && weight > 0) {
+    entered[WEIGHT] = String(unit === 'in' ? Math.round(weight / KG_PER_LB) : Math.round(weight * 10) / 10);
+  }
+  return entered;
+}

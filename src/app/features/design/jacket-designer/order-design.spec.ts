@@ -4,6 +4,7 @@ import { DEFAULT_DESIGN } from './jacket-options';
 import { designFromOrder } from './order-design';
 
 const item = (options: [string, string, string?][]): OrderItem => ({
+  id: 'item-1',
   garment: 'JACKET', title: 'Jacket', measurementMode: 'FITTING', measurementUnit: 'IN', measurements: [], priceLines: [], total: 0,
   options: options.map(([key, value, label]) => ({ key, name: key, value, label: label ?? value, referenceId: null })),
 });

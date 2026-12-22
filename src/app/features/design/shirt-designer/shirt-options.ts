@@ -67,7 +67,8 @@ export interface ShirtGroup {
 export interface ShirtStep { id: string; title: string; view: ShirtView; groups: readonly ShirtGroup[] }
 
 /** The shop's charge to make one shirt, and the cloth it uses. */
-export interface ShirtMaking { makingPrice: number; clothMetres: number }
+/** `extraClothMetres` is the part of `clothMetres` added for the customer's size. */
+export interface ShirtMaking { makingPrice: number; clothMetres: number; extraClothMetres?: number }
 
 /** Everything the shirt designer can offer. */
 export interface ShirtOptions {

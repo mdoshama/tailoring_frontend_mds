@@ -29,7 +29,7 @@ import { ApiProblem } from '../../core/http/api';
                       <span class="orders__title">{{ o.title }}</span>
                       <span class="orders__total">{{ money(o.total) }}</span>
                       <span class="orders__meta">{{ o.orderNumber }} · {{ o.placedAt | date: 'mediumDate' }}@if (o.status !== 'PENDING_PAYMENT') { · {{ pay(o) }} }</span>
-                      <span class="orders__meta" [class.orders__due]="o.status === 'PENDING_PAYMENT'">{{ o.status === 'PENDING_PAYMENT' ? 'Finish checkout ›' : statusLabel[o.status] }}</span>
+                      <span class="orders__meta" [class.orders__due]="o.status === 'PENDING_PAYMENT'">{{ o.status === 'PENDING_PAYMENT' ? 'In your bag: check out ›' : statusLabel[o.status] }}</span>
                     </a>
                   </li>
                 }

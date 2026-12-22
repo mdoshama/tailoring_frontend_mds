@@ -2,6 +2,9 @@
   <form class="login__card" (submit)="submit($event, email.value, password.value)" novalidate>
     <p class="login__brand">MDs Bespoke Tailor</p>
     <h1 class="login__title">Staff sign in</h1>
+    @if (expired()) {
+      <p class="login__note login__note--top" role="status">You were signed out after a long time away. Sign in and you will be back where you were.</p>
+    }
     <label for="admin-email">Email</label>
     <input #email id="admin-email" type="email" name="email" autocomplete="username" maxlength="254" required />
     <label for="admin-password">Password</label>
@@ -10,6 +13,6 @@
       <p class="login__error" role="alert">{{ error() }}</p>
     }
     <button class="btn btn--primary" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
-    <p class="login__note">This area is for staff only.</p>
+    <p class="login__note">This area is for staff only. You stay signed in on this device for a week, or until you have been away for a day.</p>
   </form>
 </main>

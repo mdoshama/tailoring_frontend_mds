@@ -460,3 +460,12 @@
     color: #b3261e;
   }
 }
+
+// ---------- More details: optional fields kept out of the way ----------
+.rm__more {
+  margin-top: 20px; padding: 0 16px; border: 1px solid #e5e5ea; border-radius: 14px; background: #fafafc;
+  summary { padding: 14px 0; font-size: 14px; font-weight: 600; cursor: pointer; span { font-weight: 400; color: #6e6e73; } }
+  &[open] { padding-bottom: 18px; }
+  .rm__lead { margin-top: 0; }
+}
+.field__hint--note { padding: 8px 10px; border-radius: 8px; background: #eef6ee; color: #1c5a2e; }

@@ -26,6 +26,6 @@ Angular 22 storefront for MDs Bespoke Tailor (public site: design & order bespok
 ## Security
 
 - TypeScript `strict` and strict templates on; Angular escapes all template output by default — never use `innerHTML` with user or API data.
-- Security headers (CSP, HSTS, frame deny…) in `public/_headers`, served by the host.
-- In production the API is reached same-origin at `/api` via a hosting rewrite.
+- Security headers (CSP, HSTS, frame deny…) are in `Caddyfile`, which the live site uses, and in `public/_headers` for static hosts. Keep the two in step.
+- In production the API is reached same-origin at `/api`: `Caddyfile` passes it on. `Dockerfile` builds the shop into a Caddy image; the backend project's `deploy/DEPLOY.md` explains going live.
 - No secrets in this repo: anything in the browser bundle is public.

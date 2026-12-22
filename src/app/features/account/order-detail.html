@@ -15,22 +15,22 @@
     } @else if (unpaid() && paid() === '1') {
       <p class="banner banner--warn" role="status">We have not been told your payment went through yet. If you paid, this page will update shortly: refresh it in a minute. You have not been charged twice.</p>
     } @else if (unpaid() && payment() === 'cancelled') {
-      <p class="banner banner--warn" role="status">Payment was not completed, so nothing was charged. Your order is saved below and you can finish it whenever you are ready.</p>
+      <p class="banner banner--warn" role="status">Payment was not completed, so nothing was charged. Your bag is saved below and you can check out whenever you are ready.</p>
     } @else if (unpaid() && payment() === 'unavailable') {
-      <p class="banner banner--warn" role="status">Your order is saved, but we could not open the payment page just now. Please finish checkout again in a moment, or choose cash on delivery.</p>
+      <p class="banner banner--warn" role="status">Your bag is saved, but we could not open the payment page just now. Please check out again in a moment, or choose cash on delivery.</p>
     }
 
     <h1>Order {{ o.orderNumber }}</h1>
-    <p class="lede">Placed {{ o.placedAt | date: 'longDate' }} · <b>{{ label[o.status] }}</b></p>
+    <p class="lede">{{ unpaid() ? 'Started' : 'Placed' }} {{ o.placedAt | date: 'longDate' }} · <b>{{ label[o.status] }}</b></p>
 
     @if (unpaid()) {
       <div class="card paybox">
         <div>
           <h2>Not placed yet</h2>
-          <p>Your design is saved, but this order has not been sent to your tailor. Finish checkout to place it: choose how to pay and where to deliver.</p>
+          <p>{{ o.items.length === 1 ? 'This garment is' : 'These garments are' }} saved in your bag but not sent to your tailor. Check out to place the order: say where to deliver and how you will pay.</p>
         </div>
         <div class="paybox__go">
-          <a class="btn btn--primary" [routerLink]="studio()" [queryParams]="{ order: o.id, step: 'review' }">Finish checkout</a>
+          <a class="btn btn--primary" [routerLink]="['/checkout', o.id]">Check out</a>
         </div>
       </div>
     } @else if (o.status !== 'CANCELLED') {
@@ -42,7 +42,7 @@
     }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
-    @for (item of o.items; track $index) {
+    @for (item of o.items; track item.id) {
       <div class="card">
         <h2>{{ item.title }}</h2>
         @defer { <app-order-picture [item]="item" /> }
@@ -58,31 +58,57 @@
         </dl>
         <div class="bill">
           @for (l of item.priceLines; track $index) { <div><span>{{ l.label }}</span><span>{{ l.amount > 0 ? money(l.amount) : 'Included' }}</span></div> }
-          <div class="bill__sub"><span>Subtotal</span><span>{{ money(bill.subtotal) }}</span></div>
-          @if (bill.discount > 0) { <div><span>Discount</span><span>− {{ money(bill.discount) }}</span></div> }
-          <div><span>Delivery</span><span>{{ bill.shipping > 0 ? money(bill.shipping) : 'Free' }}</span></div>
-          <div><span>Sales tax</span><span>{{ bill.method === 'CARD' ? money(bill.tax) : bill.tax > 0 ? money(bill.tax) : 'Confirmed by your tailor' }}</span></div>
-          <div class="bill__total">
-            <span>
-              @if (bill.status === 'PAID') { Paid{{ bill.method === 'CASH' ? ' in cash' : '' }} }
-              @else if (bill.status === 'REFUNDED') { Refunded }
-              @else if (bill.method === 'CASH') { To pay in cash on delivery }
-              @else { Total }
-            </span>
-            <span>{{ money(bill.total) }}</span>
-          </div>
+          <div class="bill__sub bill__garment"><span>This garment</span><span>{{ money(item.total) }}</span></div>
         </div>
-        @if (bill.paidAt) { <p class="fine paid-on">Paid on {{ bill.paidAt | date: 'longDate' }}{{ bill.method === 'CARD' ? ' through Stripe' : ' in cash' }}.@if (bill.status === 'REFUNDED') { This payment has been refunded in full.}</p> }
+        @if (o.editable) {
+          <div class="row row--item">
+            <a class="link" [routerLink]="studio(item)" [queryParams]="{ order: o.id, item: item.id, step: 'review' }">Change this garment</a>
+            @if (o.items.length > 1) {
+              @if (removing() === item.id) {
+                <button class="link link--danger" type="button" [disabled]="busy()" (click)="remove(item)">{{ busy() ? 'Removing…' : 'Yes, remove it' }}</button>
+                <button class="link" type="button" (click)="removing.set(null)">Keep it</button>
+              } @else {
+                <button class="link" type="button" (click)="removing.set(item.id)">Remove</button>
+              }
+            }
+          </div>
+        }
       </div>
     }
 
-    @if (o.contact.line1) {
+    <div class="card">
+      <h2>{{ unpaid() ? 'What it comes to' : 'Your bill' }}</h2>
+      <div class="bill">
+        @for (l of totals(); track l.label) { <div [class.bill__total]="l.total"><span>{{ l.label }}</span><span>{{ l.value }}</span></div> }
+      </div>
+      @if (bill.paidAt) { <p class="fine paid-on">Paid on {{ bill.paidAt | date: 'longDate' }}{{ bill.method === 'CARD' ? ' through Stripe' : ' in cash' }}.@if (bill.status === 'REFUNDED') { This payment has been refunded in full.}</p> }
+      @if (!unpaid()) {
+        <div class="row row--item">
+          <button class="link" type="button" [disabled]="makingPdf()" (click)="receipt()">{{ makingPdf() ? 'Making the PDF…' : 'Download ' + receiptName().toLowerCase() + ' (PDF)' }}</button>
+        </div>
+      }
+    </div>
+
+    @if (o.contact.line1 || changingAddress()) {
       <div class="card">
         <h2>Delivery</h2>
-        <p class="address">
-          {{ o.contact.name }}<br />{{ o.contact.line1 }}@if (o.contact.line2) {, {{ o.contact.line2 }}}<br />
-          {{ o.contact.city }}, {{ o.contact.region }} {{ o.contact.postalCode }}, {{ o.contact.country }}@if (o.contact.phone) {<br />{{ o.contact.phone }}}
-        </p>
+        @if (changingAddress()) {
+          <app-contact-form [value]="contact()" (changed)="contact.set($event)" />
+          @if (addressError()) { <p class="error" role="alert" style="margin-top: 12px">{{ addressError() }}</p> }
+          <div class="row row--item">
+            <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="saveAddress()">{{ busy() ? 'Saving…' : 'Save delivery details' }}</button>
+            <button class="link" type="button" (click)="changingAddress.set(false)">Cancel</button>
+          </div>
+        } @else {
+          <p class="address">
+            {{ o.contact.name }}<br />{{ o.contact.line1 }}@if (o.contact.line2) {, {{ o.contact.line2 }}}<br />
+            {{ o.contact.city }}, {{ o.contact.region }} {{ o.contact.postalCode }}, {{ o.contact.country }}@if (o.contact.phone) {<br />{{ o.contact.phone }}}
+          </p>
+          @if (addressSaved()) { <p class="ok" role="status">Your delivery details are updated. Your tailor can see them.</p> }
+          @if (o.editable && !unpaid()) {
+            <div class="row row--item"><button class="link" type="button" (click)="startAddress()">Change delivery details</button></div>
+          }
+        }
       </div>
     }
     @if (o.note) {
@@ -91,16 +117,15 @@
 
     @if (o.editable) {
       <div class="row">
-        @if (!unpaid()) { <a class="btn btn--primary" [routerLink]="studio()" [queryParams]="{ order: o.id }">Change this order</a> }
-        @else { <a class="btn btn--secondary" [routerLink]="studio()" [queryParams]="{ order: o.id }">Change the design</a> }
+        @if (unpaid()) { <a class="btn btn--secondary" routerLink="/bag">Open your bag</a> }
         @if (confirming()) {
-          <button class="btn btn--secondary" type="button" [disabled]="busy()" (click)="cancel()">{{ busy() ? 'Cancelling…' : 'Yes, cancel the order' }}</button>
+          <button class="btn btn--secondary" type="button" [disabled]="busy()" (click)="cancel()">{{ busy() ? 'Cancelling…' : unpaid() ? 'Yes, empty this bag' : 'Yes, cancel the order' }}</button>
           <button class="link" type="button" (click)="confirming.set(false)">Keep it</button>
         } @else {
-          <button class="link" type="button" (click)="confirming.set(true)">Cancel order</button>
+          <button class="link" type="button" (click)="confirming.set(true)">{{ unpaid() ? 'Discard these designs' : 'Cancel order' }}</button>
         }
       </div>
-      <p class="fine">{{ unpaid() ? 'You can change or cancel this order freely until you place it.' : 'You can change or cancel this order yourself until your tailor confirms it. After that, contact us and we will help.' }}</p>
+      <p class="fine">{{ unpaid() ? 'Nothing is ordered until you check out. You can change or remove anything until then.' : 'You can change a garment, the delivery details, or cancel the order yourself until your tailor confirms it. After that, contact us and we will help.' }}</p>
     } @else if (o.status !== 'CANCELLED' && o.status !== 'DELIVERED') {
       <p class="fine">{{ bill.status === 'PAID' && bill.method === 'CARD' ? 'This order is paid for.' : 'Your tailor has confirmed this order.' }} To change or cancel it, please <a routerLink="/contact">contact us</a> and we will help.</p>
     }

@@ -2,13 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, is
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { CatalogueService } from '../../../core/api/catalogue.service';
-import { CashContact, Order, OrderRequest, OrderService, goToPayment } from '../../../core/api/order.service';
+import { Order, OrderRequest, OrderService } from '../../../core/api/order.service';
 import { CustomerAuthService } from '../../../core/auth/customer-auth.service';
 import { SITE_INFO } from '../../../core/config/site-info';
 import { usd } from '../../../core/config/money';
 import { ApiProblem } from '../../../core/http/api';
 import { MeasureGuide } from '../measure/measure-guide';
-import { MeasureDef, MeasureDraft, Unit, fromCm, measureError, toCm, toMeasureDefs } from '../measure/measurements';
+import { BodySize } from '../measure/body-size';
+import { clothAllowance, sameAllowance, sized } from '../measure/cloth-allowance';
+import { MeasureDef, MeasureDraft, Unit, fromCm, measureError, toCm, toMeasureDefs, bodyDone, bodyFields, bodyOf, convertEntered, enteredFromOrder } from '../measure/measurements';
 import { toDesignOptions } from './catalogue-adapter';
 import { CONSTRUCTIONS, Choice, DEFAULT_DESIGN, Group, HEX_COLOUR, JacketDesign, MonoFont, STOCK_KEYS, StockKey, Step, View, buildSteps, cleanColour, pipingName, soldOut, threadName } from './jacket-options';
 import { lengthCost, makingRule, priceJacket } from './jacket-pricing';
@@ -37,6 +39,7 @@ import { trouserSceneOf } from '../trouser-designer/trouser-scene';
 import { WAISTCOAT_WHOLE } from '../waistcoat-designer/waistcoat-options';
 import { WaistcoatPreview } from '../waistcoat-designer/waistcoat-preview';
 import { waistcoatSceneOf } from '../waistcoat-designer/waistcoat-scene';
+import { CheckoutTodo, checkoutTodos } from '../stage/checkout-todo';
 
 /** Where an unfinished design is kept in the browser: a jacket, a suit and a three-piece each have their own. */
 const KEYS: Record<Outfit, { design: string; measure: string; parts: string }> = {
@@ -65,9 +68,6 @@ const STEP_TEXT: Record<string, { name: string; headline: string; lede: string }
   summary: { name: 'Review', headline: 'Review and place your order.', lede: 'Check every detail, then choose how to pay. Your tailor confirms it all before any cloth is cut.' },
 };
 
-type PayBy = 'cash' | 'card';
-type Contact = { [K in keyof CashContact]: string };
-const EMPTY_CONTACT: Contact = { name: '', phone: '', line1: '', line2: '', city: '', region: '', postalCode: '', country: 'US' };
 
 const STOCK_LABEL: Record<StockKey, string> = { fabric: 'cloth', lining: 'lining', buttons: 'buttons' };
 /** Choices the server reads from their own fields of the order, not from the list of style choices. */
@@ -86,7 +86,7 @@ const DETAIL: Partial<Record<keyof JacketDesign, Camera>> = {
 };
 
 /** Everything the studio's template uses. The suit and three-piece studios are this studio with more steps, so they list the same. */
-export const STUDIO_IMPORTS = [RouterLink, NgTemplateOutlet, JacketPreview, JacketStage, GarmentStage, TrouserPreview, WaistcoatPreview, ClothSwatch, ClothShop, SpinView, WearerGate, ConstructionDiagram, MeasureGuide] as const;
+export const STUDIO_IMPORTS = [RouterLink, NgTemplateOutlet, JacketPreview, JacketStage, GarmentStage, TrouserPreview, WaistcoatPreview, ClothSwatch, ClothShop, SpinView, WearerGate, ConstructionDiagram, MeasureGuide, BodySize, CheckoutTodo] as const;
 
 @Component({
   selector: 'app-jacket-designer',
@@ -103,6 +103,8 @@ export class JacketDesigner {
   readonly startAt = input<string>(undefined, { alias: 'step' });
   /** From ?order=<id>: an order the customer placed and wants to change. */
   readonly orderId = input<string>(undefined, { alias: 'order' });
+  /** ?item=: which garment of that order to open; its first when left out. */
+  readonly itemId = input<string>(undefined, { alias: 'item' });
 
   /**
    * What is being designed. The jacket studio designs a jacket; the suit and three-piece studios are subclasses
@@ -124,7 +126,18 @@ export class JacketDesigner {
   /** Development shows sample cloth when the shop has none; production never does. */
   private readonly allowSamples = isDevMode();
 
-  protected readonly options = computed(() => toDesignOptions(this.catalogue.data(), this.allowSamples, this.outfit()));
+  /** The shop's stock and prices as they are for a regular size. */
+  private readonly liveOptions = computed(() => toDesignOptions(this.catalogue.data(), this.allowSamples, this.outfit()));
+  /**
+   * Extra cloth this customer's size takes, from their height, weight and measurements. It only changes when the
+   * figure does, so typing a measurement does not redraw the studio.
+   */
+  protected readonly allowance = computed(() => clothAllowance(this.outfit(), bodyOf(this.measure(), this.measureDefs())), { equal: sameAllowance });
+  /** What the studio offers and prices: the shop's stock, with the cloth this customer's size takes. */
+  protected readonly options = computed(() => {
+    const o = this.liveOptions();
+    return { ...o, making: o.making.map((m) => sized(m, this.allowance())) };
+  });
   protected readonly steps = computed<readonly Step[]>(() => outfitSteps(buildSteps(this.options()), this.outfit()));
   protected readonly stepIndex = signal(0);
   protected readonly step = computed(() => this.steps()[this.stepIndex()]);
@@ -195,25 +208,21 @@ export class JacketDesigner {
   protected readonly activeMeasure = computed(() => this.measureDefs()[Math.min(this.measureIndex(), this.measureDefs().length - 1)]);
   protected readonly measuresDone = computed(() => {
     const m = this.measure();
-    return m.mode === 'fitting' || this.measureDefs().every((d) => {
+    return bodyDone(m) && (m.mode === 'fitting' || this.measureDefs().every((d) => {
       const text = m.entered[d.code];
       return (text ?? '').trim() ? measureError(d, text, m.unit) === null : !d.required;
-    });
+    }));
   });
   protected readonly compareOpen = signal(false);
   protected readonly billOpen = signal(false);
-  protected readonly note = signal('');
-  /** Which ways of paying the shop offers; cash only until the server has answered. */
-  protected readonly payOptions = signal<{ card: boolean; cash: boolean }>({ card: false, cash: true });
-  protected readonly payBy = signal<PayBy>('cash');
-  /** Delivery details, asked for here only when paying with cash (card payers give them on the payment page). */
-  protected readonly contact = signal<Contact>({ ...EMPTY_CONTACT });
   /** An order already with the tailor (cash, not yet confirmed) is saved again without another checkout. */
   protected readonly alreadyPlaced = computed(() => this.editing()?.status === 'SUBMITTED');
   protected readonly placing = signal(false);
   protected readonly placeError = signal('');
   /** The order being changed, when the studio was opened from one. */
   protected readonly editing = signal<Order | null>(null);
+  /** Which garment of that order is being changed. */
+  protected readonly editingItem = signal<string | null>(null);
   protected readonly stepText = STEP_TEXT;
   /** Bumped on every change, to replay the preview's change animation. */
   protected readonly changeKey = signal(0);
@@ -362,6 +371,11 @@ export class JacketDesigner {
   protected readonly needsCloth = computed(() => !this.design().fabric && this.options().source !== 'empty');
   /** An order can be placed once the shop's prices give a total. Until then the customer asks for a quote. */
   protected readonly canOrder = computed(() => this.canSend() && this.options().source === 'live' && this.quote().total !== null);
+  /** What stands between this design and checkout; the review shows it where the checkout buttons would be. */
+  protected readonly todos = computed(() => checkoutTodos({
+    loading: this.catalogue.loading(), failed: this.catalogue.failed(), source: this.options().source,
+    stillToChoose: this.stillToChoose(), unavailable: this.unavailable(), missing: this.quote().missing,
+  }));
 
   /** With no prices to total, the customer emails the design to the shop and is sent a quote. */
   protected readonly quoteUrl = computed(() => {
@@ -381,21 +395,6 @@ export class JacketDesigner {
   constructor() {
     void this.catalogue.load();
     void this.customer.restore();
-
-    this.orders.checkoutOptions().then((o) => {
-      this.payOptions.set(o);
-      this.payBy.set(o.card && !o.cash ? 'card' : this.payBy());
-    }).catch(() => undefined);
-
-    // The account's name and phone start the delivery details, without overwriting anything already typed.
-    effect(() => {
-      const p = this.customer.profile();
-      untracked(() => {
-        if (p) {
-          this.contact.update((c) => ({ ...c, name: c.name || (p.fullName ?? ''), phone: c.phone || (p.phone ?? '') }));
-        }
-      });
-    });
 
     // ?step=... opens the studio on that step (used after signing in from the review).
     effect(() => {
@@ -605,17 +604,7 @@ export class JacketDesigner {
 
   /** Switching unit converts what has been typed, so nothing needs entering twice. */
   protected setUnit(unit: Unit): void {
-    this.measure.update((m) => {
-      if (m.unit === unit) {
-        return m;
-      }
-      const entered: Record<string, string> = {};
-      for (const [code, text] of Object.entries(m.entered)) {
-        const cm = toCm(text, m.unit);
-        entered[code] = cm === null ? text : fromCm(cm, unit);
-      }
-      return { ...m, unit, entered };
-    });
+    this.measure.update((m) => (m.unit === unit ? m : { ...m, unit, entered: convertEntered(m, unit) }));
     this.persistMeasure();
   }
 
@@ -711,39 +700,27 @@ export class JacketDesigner {
 
   // ---------- placing the order ----------
 
-  protected setContact(key: keyof Contact, value: string): void {
-    this.contact.update((c) => ({ ...c, [key]: value }));
-  }
-
   /** The first thing still needed before the order can be placed, in words for the customer. */
   protected readonly blocker = computed<string | null>(() => {
     if (!this.measuresDone()) {
-      return 'Add your measurements, or choose to be measured at a fitting.';
-    }
-    if (this.alreadyPlaced() || this.payBy() === 'card') {
-      return null;
-    }
-    const c = this.contact();
-    if (c.name.trim().length < 2) {
-      return 'Add your full name.';
-    }
-    if (!/^[+0-9 ()-]{6,32}$/.test(c.phone.trim())) {
-      return 'Add a phone number your tailor can reach you on.';
-    }
-    if (!c.line1.trim() || !c.city.trim() || !c.region.trim()) {
-      return 'Add your delivery address.';
-    }
-    if (!/^[A-Za-z0-9 -]{3,16}$/.test(c.postalCode.trim())) {
-      return 'Add your ZIP code.';
+      return bodyDone(this.measure()) ? 'Add your measurements, or choose to be measured at a fitting.' : 'Add your height and weight on the Measurements step.';
     }
     return null;
   });
+
+  /** What the button at the end of the review says. */
+  protected readonly sendLabel = computed(() => (this.editing() ? (this.alreadyPlaced() ? 'Save changes to my order' : 'Save changes') : 'Continue to checkout'));
 
   protected signInUrl(): string {
     return `/design/${this.kind.path}?step=review`;
   }
 
-  protected async placeOrder(): Promise<void> {
+  /** Adds this garment to the bag, or saves the change when the studio was opened from a garment already in an order. */
+  /**
+   * `then` says where a new garment goes next: 'checkout' carries straight on to delivery details and the bill,
+   * 'bag' stops at the bag so another garment can be designed first.
+   */
+  protected async placeOrder(then: 'checkout' | 'bag' = 'checkout'): Promise<void> {
     const total = this.quote().total;
     if (this.placing() || !this.canOrder() || total === null) {
       return;
@@ -756,41 +733,26 @@ export class JacketDesigner {
     this.placing.set(true);
     this.placeError.set('');
     try {
-      // 1. Save the order (the server prices it again). 2. Finish checkout: cash on delivery, or Stripe's payment page.
+      // The server prices the garment again and refuses it if its price is not the one shown here.
       const body = this.orderRequest(total);
       const existing = this.editing();
-      const order = existing ? await this.orders.change(existing.id, body) : await this.orders.place(body);
+      const item = this.editingItem();
+      const order = existing && item ? await this.orders.changeItem(existing.id, item, body) : await this.orders.addToBag(body);
       this.clearDraft();
-      this.editing.set(order);
-      if (order.status === 'SUBMITTED') {
-        // Already with the tailor: the changes are saved and there is nothing more to do.
+      if (order.status === 'PENDING_PAYMENT' && !existing && then === 'checkout') {
+        // Design, measurements, then delivery and the bill: one journey, with no stop in between.
+        await this.router.navigate(['/checkout', order.id]);
+      } else if (order.status === 'PENDING_PAYMENT') {
+        await this.router.navigate(['/bag'], { queryParams: { added: existing ? 'changed' : '1' } });
+      } else {
+        // Already with the tailor: the change is saved and there is nothing more to do.
         await this.router.navigate(['/account/orders', order.id], { queryParams: { placed: 'changed' } });
-        return;
       }
-      if (this.payBy() === 'cash') {
-        const c = this.contact();
-        await this.orders.placeWithCash(order.id, {
-          name: c.name.trim(), phone: c.phone.trim(), line1: c.line1.trim(), line2: c.line2.trim() || null,
-          city: c.city.trim(), region: c.region.trim(), postalCode: c.postalCode.trim(), country: c.country,
-        });
-        void this.customer.restore();
-        await this.router.navigate(['/account/orders', order.id], { queryParams: { placed: 'cash' } });
-        return;
-      }
-      try {
-        const { url } = await this.orders.checkout(order.id);
-        if (goToPayment(url)) {
-          return;
-        }
-      } catch {
-        // The order is saved; its page explains and offers "Pay now".
-      }
-      await this.router.navigate(['/account/orders', order.id], { queryParams: { payment: 'unavailable' } });
     } catch (e) {
       const p = e as Partial<ApiProblem> | null;
       if (p?.status === 401) {
         this.customer.expire();
-        this.placeError.set('Please sign in again to continue to payment.');
+        this.placeError.set('Please sign in again to add this to your bag.');
       } else if (p?.status === 409 || p?.status === 422) {
         // Stock or prices changed while the customer was designing: show the latest before they decide.
         void this.catalogue.load();
@@ -798,7 +760,7 @@ export class JacketDesigner {
       } else if (p?.errors) {
         this.placeError.set(Object.values(p.errors)[0] ?? 'Please check your details and try again.');
       } else {
-        this.placeError.set(p?.detail ?? 'We could not place your order just now. Nothing has been lost. Please try again.');
+        this.placeError.set(p?.detail ?? 'We could not add this to your bag just now. Nothing has been lost. Please try again.');
       }
     } finally {
       this.placing.set(false);
@@ -832,7 +794,7 @@ export class JacketDesigner {
       measurements: m.mode === 'own'
         ? this.measureDefs().filter((def) => this.measured(def)).map((def) => ({ code: def.code, valueCm: toCm(m.entered[def.code], m.unit) as number }))
         : [],
-      note: this.note().trim(),
+      ...bodyFields(m),
       expectedTotal,
     };
   }
@@ -841,7 +803,7 @@ export class JacketDesigner {
   private async loadOrder(id: string): Promise<void> {
     try {
       const order = await this.orders.get(id);
-      const item = order.items[0];
+      const item = order.items.find((i) => i.id === this.itemId()) ?? order.items[0];
       if (!order.editable || !item || item.garment !== this.outfit()) {
         await this.router.navigate(['/account/orders', id]);
         return;
@@ -851,15 +813,10 @@ export class JacketDesigner {
       const unit: Unit = item.measurementUnit === 'CM' ? 'cm' : 'in';
       this.measure.set({
         mode: item.measurementMode === 'OWN' ? 'own' : 'fitting', unit,
-        entered: Object.fromEntries(item.measurements.map((x) => [x.code, fromCm(x.valueCm, unit)])),
+        entered: enteredFromOrder(item, unit),
       });
-      this.note.set(order.note ?? '');
-      const c = order.contact;
-      this.contact.update((x) => ({
-        name: c.name || x.name, phone: c.phone ?? x.phone, line1: c.line1 ?? '', line2: c.line2 ?? '', city: c.city ?? '',
-        region: c.region ?? '', postalCode: c.postalCode ?? '', country: c.country ?? 'US',
-      }));
       this.editing.set(order);
+      this.editingItem.set(item.id);
     } catch {
       this.placeError.set('We could not open that order. Please try again from your account.');
     }

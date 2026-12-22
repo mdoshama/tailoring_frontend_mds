@@ -1,11 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ORDER_STATUS_LABEL, Order, OrderService, OrderStatus } from '../../core/api/order.service';
+import { ORDER_STATUS_LABEL, Order, OrderItem, OrderService, OrderStatus, STUDIO_PATH } from '../../core/api/order.service';
 import { usd } from '../../core/config/money';
 import { ApiProblem } from '../../core/http/api';
 import { fromCm } from '../design/measure/measurements';
 import { OrderPicture } from '../../shared/order-picture/order-picture';
+import { downloadReceipt, receiptTitle } from '../../shared/receipt/receipt-pdf';
+import { ContactDraft, ContactForm, EMPTY_CONTACT, contactDraft, contactProblem, toContact } from '../checkout/contact-form';
+import { totalLines } from '../checkout/order-lines';
 
 /** The steps a paid order moves through. */
 const PATH: readonly OrderStatus[] = ['SUBMITTED', 'CONFIRMED', 'IN_PRODUCTION', 'READY', 'DELIVERED'];
@@ -14,17 +17,13 @@ const RECHECK_MS = 2500;
 const RECHECKS = 6;
 
 /**
- * One of the customer's orders: whether it is paid, where it is, and what was ordered.
- * Until money has been taken or the tailor has confirmed it, the customer can change or cancel it here.
+ * One of the customer's orders: whether it is paid, where it is, and every garment in it with the bill.
+ * Until money has been taken or the tailor has confirmed it, the customer can change a garment, the delivery
+ * details, or cancel the order here. The bill can be saved as a PDF.
  */
-/** The studio that opens each garment, to change an order. */
-const STUDIOS: Record<string, string> = {
-  JACKET: '/design/jacket', SHIRT: '/design/shirt', TROUSER: '/design/trouser', WAISTCOAT: '/design/waistcoat', SUIT: '/design/suit', THREE_PIECE: '/design/three-piece',
-};
-
 @Component({
   selector: 'app-order-detail',
-  imports: [RouterLink, DatePipe, OrderPicture],
+  imports: [RouterLink, DatePipe, OrderPicture, ContactForm],
   templateUrl: './order-detail.html',
   styleUrls: ['./account.scss', './orders.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,11 +51,21 @@ export class OrderDetail {
   protected readonly path = PATH;
   protected readonly reached = computed(() => PATH.indexOf(this.order()?.status ?? 'SUBMITTED'));
   protected readonly unpaid = computed(() => this.order()?.status === 'PENDING_PAYMENT');
-  /** The studio that can reopen this order: each garment has its own. */
-  protected readonly studio = computed(() => {
-    const garment = this.order()?.items[0]?.garment ?? 'JACKET';
-    return STUDIOS[garment] ?? '/design/jacket';
+  protected readonly totals = computed(() => {
+    const o = this.order();
+    return o ? totalLines(o) : [];
   });
+  protected readonly receiptName = computed(() => {
+    const o = this.order();
+    return o ? receiptTitle(o) : 'Invoice';
+  });
+  protected readonly makingPdf = signal(false);
+  /** The garment the customer has asked to remove, until they confirm. */
+  protected readonly removing = signal<string | null>(null);
+  protected readonly changingAddress = signal(false);
+  protected readonly contact = signal<ContactDraft>({ ...EMPTY_CONTACT });
+  protected readonly addressError = signal('');
+  protected readonly addressSaved = signal(false);
 
   constructor() {
     effect(() => void this.load(this.id(), this.paid() === '1'));
@@ -68,6 +77,78 @@ export class OrderDetail {
 
   protected length(cm: number, unit: 'IN' | 'CM'): string {
     return unit === 'IN' ? `${fromCm(cm, 'in')} in` : `${fromCm(cm, 'cm')} cm`;
+  }
+
+  /** The studio that reopens a garment: each kind has its own. */
+  protected studio(item: OrderItem): string {
+    return STUDIO_PATH[item.garment] ?? '/design/jacket';
+  }
+
+  /** Saves the bill as a PDF: an invoice while it is to pay, a receipt once paid. */
+  protected async receipt(): Promise<void> {
+    const o = this.order();
+    if (!o || this.makingPdf()) {
+      return;
+    }
+    this.makingPdf.set(true);
+    this.error.set('');
+    try {
+      await downloadReceipt(o);
+    } catch {
+      this.error.set('The PDF could not be made. Please reload the page and try again.');
+    } finally {
+      this.makingPdf.set(false);
+    }
+  }
+
+  protected async remove(item: OrderItem): Promise<void> {
+    const o = this.order();
+    if (!o) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const left = await this.orders.removeItem(o.id, item.id);
+      if (left) {
+        this.order.set(left);
+      } else {
+        await this.router.navigate(['/bag']);
+      }
+    } catch (e) {
+      this.error.set((e as Partial<ApiProblem> | null)?.detail ?? 'We could not remove that garment. Please try again.');
+    } finally {
+      this.busy.set(false);
+      this.removing.set(null);
+    }
+  }
+
+  protected startAddress(): void {
+    this.contact.set(contactDraft(this.order()?.contact));
+    this.addressError.set('');
+    this.addressSaved.set(false);
+    this.changingAddress.set(true);
+  }
+
+  protected async saveAddress(): Promise<void> {
+    const o = this.order();
+    const problem = contactProblem(this.contact());
+    if (!o || problem) {
+      this.addressError.set(problem ?? '');
+      return;
+    }
+    this.busy.set(true);
+    this.addressError.set('');
+    try {
+      this.order.set(await this.orders.changeContact(o.id, toContact(this.contact())));
+      this.changingAddress.set(false);
+      this.addressSaved.set(true);
+    } catch (e) {
+      const p = e as Partial<ApiProblem> | null;
+      this.addressError.set(p?.errors ? Object.values(p.errors)[0] : p?.detail ?? 'We could not save that. Please try again.');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async cancel(): Promise<void> {

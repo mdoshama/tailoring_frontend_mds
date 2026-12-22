@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { usd } from '../../../core/config/money';
+import { bookName } from '../../../core/config/book';
 import { Cloth, runningLow, soldOut } from '../jacket-designer/jacket-options';
 import { lengthCost } from '../jacket-designer/jacket-pricing';
 import { ClothSwatch } from '../jacket-designer/parts/cloth-swatch';
@@ -323,9 +324,9 @@ export class ClothShop {
     return c.pricePerMetre === undefined || !metres ? undefined : lengthCost(c.pricePerMetre, metres);
   }
 
-  /** The line under a cloth's name: what it is made of and how heavy it is. */
+  /** The line under a cloth's name: what it is made of and how heavy it is, or the book it comes from when the shop has not said. */
   protected subline(c: Cloth): string {
-    return [c.composition ?? c.note, c.weight].filter(Boolean).join(' · ');
+    return [c.composition ?? c.note, c.weight].filter(Boolean).join(' · ') || (c.book ? bookName(c.book) : '');
   }
 
   protected rows(c: Cloth): { label: string; value: string }[] {

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../http/api';
 
@@ -11,7 +11,7 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = { UNPAID: 'No
 
 /** How each step of an order is named to customers and staff. */
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'Not placed yet',
+  PENDING_PAYMENT: 'In your bag',
   SUBMITTED: 'Awaiting your tailor',
   CONFIRMED: 'Confirmed',
   IN_PRODUCTION: 'Being made',
@@ -25,6 +25,8 @@ export interface OrderMeasurement { code: string; name: string; valueCm: number 
 export interface OrderPriceLine { label: string; amount: number }
 
 export interface OrderItem {
+  /** Names the garment when it is changed or taken out of its order. */
+  id: string;
   garment: string;
   title: string;
   measurementMode: 'FITTING' | 'OWN';
@@ -68,7 +70,7 @@ export function paymentLabel(status: PaymentStatus, method: PaymentMethod | null
   return status === 'PAID' && method === 'CASH' ? 'Paid in cash' : PAYMENT_STATUS_LABEL[status];
 }
 
-/** The money side of an order. Tax, delivery and discount are zero until it is paid. */
+/** The money side of an order: the garments, sales tax, delivery and the total to pay. */
 export interface OrderPayment {
   status: PaymentStatus;
   /** Null until the customer has chosen how to pay. */
@@ -79,6 +81,8 @@ export interface OrderPayment {
   discount: number;
   total: number;
   paidAt: string | null;
+  /** The rate the sales tax was worked out at, as a percentage; null when a payment provider worked it out. */
+  taxRatePercent: number | null;
   /** Staff only. */
   stripePaymentIntent: string | null;
   /** Staff only: this person may return the customer's money. */
@@ -143,10 +147,10 @@ export interface OrderSummary {
 }
 
 /**
- * What the browser sends to save an order before paying. Stock is sent by id only; the server reads
- * names and prices from the catalogue, works out the bill itself and refuses the order if the total
- * differs from `expectedTotal`, so a customer is never charged a price they did not see.
- * The delivery address is not sent from here: the customer gives it once, on the payment page.
+ * One garment as the browser sends it to the bag. Stock is sent by id only; the server reads names and
+ * prices from the catalogue, works out the bill itself and refuses the garment if its price differs
+ * from `expectedTotal`, so a customer is never charged a price they did not see.
+ * The delivery address and any note are not sent from here: the customer gives them once, at checkout.
  */
 export interface OrderRequest {
   garment: 'JACKET' | 'SHIRT' | 'TROUSER' | 'WAISTCOAT' | 'SUIT' | 'THREE_PIECE';
@@ -168,8 +172,30 @@ export interface OrderRequest {
   measurementMode: 'FITTING' | 'OWN';
   measurementUnit: 'IN' | 'CM';
   measurements: { code: string; valueCm: number }[];
-  note: string;
+  /** The customer's height and weight when given: they decide how much cloth a larger or taller size takes. */
+  heightCm: number | null;
+  weightKg: number | null;
+  /** The price of this garment as the customer was shown it. */
   expectedTotal: number;
+}
+
+export interface CheckoutOptions {
+  card: boolean;
+  cash: boolean;
+  /** A flat charge on every order; 0 when delivery is free. Missing from older servers. */
+  deliveryCharge?: number;
+  /** Sales tax as a percentage of the garments; 0 when none is charged. Missing from older servers. */
+  taxRatePercent?: number;
+}
+
+/** The studio that opens each garment, to design it or to change it in an order. */
+export const STUDIO_PATH: Record<string, string> = {
+  JACKET: '/design/jacket', SHIRT: '/design/shirt', TROUSER: '/design/trouser', WAISTCOAT: '/design/waistcoat', SUIT: '/design/suit', THREE_PIECE: '/design/three-piece',
+};
+
+/** "7.75%" for a tax rate, with no trailing zeros. */
+export function percent(rate: number): string {
+  return `${Number(rate.toFixed(3))}%`;
 }
 
 /** The signed-in customer's own orders. */
@@ -185,12 +211,49 @@ export class OrderService {
     return firstValueFrom(this.http.get<Order>(apiUrl(`/me/orders/${encodeURIComponent(id)}`)));
   }
 
-  place(body: OrderRequest): Promise<Order> {
-    return firstValueFrom(this.http.post<Order>(apiUrl('/me/orders'), body));
+  /** How many garments are in the bag, for the header. Kept up to date by every call here that changes the bag. */
+  readonly bagCount = signal(0);
+
+  /** The customer's bag: the garments saved and not yet placed. Null when it is empty. */
+  async bag(): Promise<Order | null> {
+    return this.seen((await firstValueFrom(this.http.get<Order | null>(apiUrl('/me/orders/bag')))) ?? null);
   }
 
-  change(id: string, body: OrderRequest): Promise<Order> {
-    return firstValueFrom(this.http.put<Order>(apiUrl(`/me/orders/${encodeURIComponent(id)}`), body));
+  /** Notes how full the bag is. An order already placed is not the bag and changes nothing. */
+  private seen<T extends Order | null>(order: T): T {
+    if (order === null || order.status === 'PENDING_PAYMENT') {
+      this.bagCount.set(order?.items.length ?? 0);
+    }
+    return order;
+  }
+
+  /** Reads the bag for the header only; a visitor who is not signed in simply has none. */
+  async refreshBagCount(): Promise<void> {
+    try {
+      await this.bag();
+    } catch {
+      this.bagCount.set(0);
+    }
+  }
+
+  /** Adds a garment to the bag (the server prices it again) and returns the whole bag. */
+  async addToBag(body: OrderRequest): Promise<Order> {
+    return this.seen(await firstValueFrom(this.http.post<Order>(apiUrl('/me/orders/bag/items'), body)));
+  }
+
+  /** Replaces one garment of an order with a new design of it. */
+  async changeItem(orderId: string, itemId: string, body: OrderRequest): Promise<Order> {
+    return this.seen(await firstValueFrom(this.http.put<Order>(apiUrl(`/me/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(itemId)}`), body)));
+  }
+
+  /** Takes a garment out. Null when it was the bag's last garment and the bag is gone. */
+  async removeItem(orderId: string, itemId: string): Promise<Order | null> {
+    return this.seen((await firstValueFrom(this.http.delete<Order | null>(apiUrl(`/me/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(itemId)}`)))) ?? null);
+  }
+
+  /** New delivery details for an order already placed, until the tailor confirms it. */
+  changeContact(orderId: string, contact: CashContact): Promise<Order> {
+    return firstValueFrom(this.http.put<Order>(apiUrl(`/me/orders/${encodeURIComponent(orderId)}/contact`), contact));
   }
 
   /**
@@ -201,14 +264,20 @@ export class OrderService {
     return firstValueFrom(this.http.post<{ url: string }>(apiUrl(`/me/orders/${encodeURIComponent(id)}/checkout`), {}));
   }
 
-  /** Which ways of paying the shop offers right now. */
-  checkoutOptions(): Promise<{ card: boolean; cash: boolean }> {
-    return firstValueFrom(this.http.get<{ card: boolean; cash: boolean }>(apiUrl('/public/checkout-options')));
+  /** Which ways of paying the shop offers right now, and what it adds for delivery and sales tax. */
+  checkoutOptions(): Promise<CheckoutOptions> {
+    return firstValueFrom(this.http.get<CheckoutOptions>(apiUrl('/public/checkout-options')));
   }
 
-  /** Finishes checkout with cash on delivery: the order goes to the tailor, to be paid for when it arrives. */
-  placeWithCash(id: string, contact: CashContact): Promise<Order> {
-    return firstValueFrom(this.http.post<Order>(apiUrl(`/me/orders/${encodeURIComponent(id)}/place-cash`), { contact }));
+  /**
+   * Finishes checkout with cash on delivery: the whole bag goes to the tailor as one order, to be paid for when it
+   * arrives. `expectedTotal` is the total shown to the customer; the server refuses if its own figure differs.
+   */
+  async placeWithCash(id: string, contact: CashContact, note: string, expectedTotal: number): Promise<Order> {
+    const order = await firstValueFrom(this.http.post<Order>(apiUrl(`/me/orders/${encodeURIComponent(id)}/place-cash`), { contact, note: note.trim() || null, expectedTotal }));
+    // The bag has become an order: an older saved design, if there is one, is the bag now.
+    void this.refreshBagCount();
+    return order;
   }
 
   /** Asks the server to check with Stripe whether the order has been paid (used on return from the payment page). */

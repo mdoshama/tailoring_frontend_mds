@@ -1,6 +1,7 @@
 import { photoTone } from '../../../core/media/photo-tone';
+import { bookName } from '../../../core/config/book';
 import { usd } from '../../../core/config/money';
-import { PublicCatalogue, PublicFabric } from '../../../core/api/catalogue.service';
+import { PublicButton, PublicCatalogue, PublicFabric } from '../../../core/api/catalogue.service';
 import { ButtonOption, Cloth, DesignOptions, EMPTY_OPTIONS, Lining, Making, SAMPLE_OPTIONS, Weave } from './jacket-options';
 
 const WEAVES: Record<string, Weave> = {
@@ -37,6 +38,12 @@ const LABELS: Record<string, string> = {
 };
 
 
+/** The line under a button's number: what is known of it, then its price. */
+export function buttonMeta(material: string, b: PublicButton): string {
+  const about = [material, b.finish, b.sizeLigne ? `${b.sizeLigne}L` : ''].filter(Boolean).join(', ');
+  return [about, b.pricePerSet > 0 ? usd(b.pricePerSet) + ' per set' : 'Included'].filter(Boolean).join(' · ');
+}
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const safeHex = (value: string | null | undefined, fallback: string): string => (value && HEX.test(value) ? value : fallback);
 
@@ -62,24 +69,24 @@ export function toCloth(f: PublicFabric): Cloth {
   // A cloth with a photo takes its colour from the photo once that is known: the colour typed in for it is only a
   // guide, and everything drawn to match the cloth must match what the customer sees.
   const base = photoTone(f.thumbUrl ?? f.imageUrl) ?? safeHex(f.baseColour, '#444444');
-  const pattern = WEAVES[f.weave] ?? 'solid';
+  const pattern = WEAVES[f.weave ?? ''] ?? 'solid';
   const shirting = f.use === 'SHIRTING';
   // On a shirting the second yarn is white, as in an oxford or a stripe; on a suiting it is a tone of the ground.
   const accent = shirting && pattern !== 'poplin' && pattern !== 'twill' && pattern !== 'herringbone' && pattern !== 'linen' && pattern !== 'solid'
     ? mix(base, 255, 0.88)
     : isDark(base) ? mix(base, 255, shirting ? 0.14 : 0.4) : mix(base, 0, shirting ? 0.1 : 0.28);
   const spec = [
-    f.composition,
-    `${f.weightGsm} g/m`,
+    f.composition ?? '',
+    f.weightGsm ? `${f.weightGsm} g/m` : '',
     f.superGrade ? `Super ${f.superGrade}s` : '',
     f.yarnCount ? `Yarn ${f.yarnCount}` : '',
     f.collection ?? '',
-    f.bunchCode ? `Book ${f.bunchCode}` : '',
+    f.bunchCode ? bookName(f.bunchCode) : '',
   ].filter(Boolean);
   return {
     id: f.id,
     label: f.name,
-    note: f.composition,
+    note: f.composition ?? '',
     swatch: base,
     base,
     // Stripes and weaves need contrast with the ground: lighter on dark cloth, darker on light cloth.
@@ -93,16 +100,16 @@ export function toCloth(f: PublicFabric): Cloth {
     brand: f.brandName,
     use: shirting ? 'SHIRTING' : 'SUITING',
     collection: f.collection ?? undefined,
-    composition: f.composition,
-    weight: `${f.weightGsm} g/m`,
+    composition: f.composition ?? undefined,
+    weight: f.weightGsm ? `${f.weightGsm} g/m` : undefined,
     colourName: f.colourName ?? undefined,
-    patternName: WEAVE_NAMES[f.weave] ?? 'Plain',
+    patternName: f.weave ? WEAVE_NAMES[f.weave] ?? 'Plain' : undefined,
     spec,
     pricePerMetre: f.pricePerMetre,
     stockMetres: typeof f.stockMetres === 'number' ? f.stockMetres : undefined,
     description: f.description?.trim() || undefined,
     grade: f.superGrade ? `Super ${f.superGrade}s` : f.yarnCount ? `Yarn count ${f.yarnCount}` : undefined,
-    season: SEASONS[f.season],
+    season: f.season ? SEASONS[f.season] : undefined,
     book: f.bunchCode ?? undefined,
     meta: `${usd(f.pricePerMetre)} per metre`,
   };
@@ -128,21 +135,24 @@ export function toDesignOptions(catalogue: PublicCatalogue | null, allowSamples 
       swatch: l.thumbUrl ? `center / cover no-repeat url("${l.thumbUrl}"), ${base}` : base,
       base,
       accent: safeHex(l.accentColour, base),
-      pattern: LINING_PATTERNS[l.pattern] ?? 'solid',
+      pattern: LINING_PATTERNS[l.pattern ?? ''] ?? 'solid',
       photo: l.imageUrl ?? undefined,
       thumb: l.thumbUrl ?? undefined,
       brand: l.brand ?? undefined,
       hint: l.description ?? undefined,
       pricePerMetre: l.pricePerMetre,
       stockMetres: typeof l.stockMetres === 'number' ? l.stockMetres : undefined,
-      meta: `${LABELS[l.material] ?? l.material}, ${LABELS[l.quality] ?? l.quality} · ${l.pricePerMetre > 0 ? usd(l.pricePerMetre) + ' per metre' : 'Included'}`,
+      meta: [
+        [l.material ? LABELS[l.material] ?? l.material : '', l.quality ? LABELS[l.quality] ?? l.quality : ''].filter(Boolean).join(', '),
+        l.pricePerMetre > 0 ? usd(l.pricePerMetre) + ' per metre' : 'Included',
+      ].filter(Boolean).join(' · '),
     };
   });
   const buttons: ButtonOption[] = c.buttons
     .filter((b) => (b.garment ?? 'SUIT') === 'SUIT')
     .map((b) => {
       const base = safeHex(b.baseColour, '#333333');
-      const material = LABELS[b.material] ?? b.material;
+      const material = b.material ? LABELS[b.material] ?? b.material : '';
       return {
         id: b.id,
         label: b.name,
@@ -151,16 +161,19 @@ export function toDesignOptions(catalogue: PublicCatalogue | null, allowSamples 
         rim: safeHex(b.rimColour, mix(base, 0, 0.45)),
         thumb: b.thumbUrl ?? undefined,
         photo: b.imageUrl ?? b.thumbUrl ?? undefined,
-        kind: b.material,
-        material,
+        kind: b.material ?? undefined,
+        material: material || undefined,
         hint: b.description ?? undefined,
         pricePerSet: b.pricePerSet,
-        meta: `${[material, b.finish].filter(Boolean).join(', ')}, ${b.sizeLigne}L · ${b.pricePerSet > 0 ? usd(b.pricePerSet) + ' per set' : 'Included'}`,
+        meta: buttonMeta(material, b),
       };
     });
   const making: Making[] = (c.making ?? [])
     .filter((m) => m.garment === garment && CONSTRUCTIONS[m.construction])
-    .map((m) => ({ construction: CONSTRUCTIONS[m.construction], makingPrice: m.makingPrice, clothMetres: m.clothMetres, liningMetres: m.liningMetres }));
+    .map((m) => ({
+      construction: CONSTRUCTIONS[m.construction], makingPrice: m.makingPrice, clothMetres: m.clothMetres, liningMetres: m.liningMetres,
+      ...(typeof m.canvasPrice === 'number' ? { canvasPrice: m.canvasPrice } : {}),
+    }));
   return {
     source: 'live',
     fabrics,

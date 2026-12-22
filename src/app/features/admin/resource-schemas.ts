@@ -1,3 +1,4 @@
+import { bookName } from '../../core/config/book';
 import { usd } from '../../core/config/money';
 
 /**
@@ -29,9 +30,16 @@ export interface Field {
   initial?: string | number | boolean;
   /** Input step for numbers; 1 when omitted. */
   step?: number;
+  /** A detail most items do not need: kept under "More details" on the form. */
+  advanced?: boolean;
+  /**
+   * The book the item comes from. Books already in the list are offered as you type, and choosing one fills in
+   * what the rest of that book has (description, price and so on) wherever the form is still empty.
+   */
+  book?: boolean;
 }
 
-export type ResourceKey = 'fabrics' | 'brands' | 'linings' | 'buttons' | 'making' | 'measurements' | 'home';
+export type ResourceKey = 'fabrics' | 'brands' | 'linings' | 'buttons' | 'measurements' | 'home';
 export type Item = Record<string, unknown>;
 
 export interface ResourceSchema {
@@ -77,7 +85,6 @@ const BUTTON_MATERIALS = opt(
 );
 
 const GARMENTS = opt(['JACKET', 'Jacket'], ['SUIT', 'Two-piece suit'], ['THREE_PIECE', 'Three-piece suit'], ['TROUSER', 'Trouser'], ['WAISTCOAT', 'Waistcoat'], ['SHIRT', 'Shirt']);
-const CONSTRUCTIONS = opt(['FULL_CANVAS', 'Full canvas'], ['HALF_CANVAS', 'Half canvas'], ['FUSED', 'Fused'], ['STANDARD', 'Standard (shirts, trousers, waistcoats)']);
 const BUTTON_USES = opt(['SUIT', 'Jackets, suits, trousers and waistcoats'], ['SHIRT', 'Shirts']);
 
 const HOME_LAYOUTS = opt(['SLIDE', 'Sliding banner (several at the top)'], ['HERO', 'Opening picture'], ['FULL', 'Wide picture'], ['SPLIT', 'Picture beside words'], ['TILE', 'Tile (two side by side)']);
@@ -100,10 +107,15 @@ const money = (value: unknown, unit: string): string | null => {
   return `${usd(n)} ${unit}`;
 };
 
-const COMMON_TAIL: readonly Field[] = [
-  { key: 'description', label: 'Notes shown to customers', type: 'textarea', max: 600, hint: 'Optional. Keep it factual.' },
-  { key: 'active', label: 'Show to customers', type: 'checkbox', initial: false, hint: 'Leave off while you are still preparing the item.' },
-];
+const DESCRIPTION: Field = { key: 'description', label: 'Description', type: 'textarea', max: 600, hint: 'Shown to customers. Usually the same for the whole book: what it is, the quality, what it suits.' };
+const SHOW: Field = { key: 'active', label: 'Show to customers', type: 'checkbox', initial: false, hint: 'Leave off while you are still preparing the item.' };
+const bookField = (key: string, what: string): Field => ({
+  key, label: 'Book', type: 'text', max: key === 'bunchCode' ? 60 : 120, half: true, book: true, placeholder: 'e.g. 12, or Spring 2026',
+  hint: `The book or bunch this ${what} is in. Pick a book you have used before and its description and price are filled in for you.`,
+});
+/** A book and what it holds, for the line under an item's number in the list. */
+const bookLine = (item: Item, bookKey: string, ...before: string[]): string =>
+  [...before, text(item, bookKey) ? bookName(text(item, bookKey)) : '', text(item, 'description')].filter(Boolean).join(' · ');
 
 /** Metres in stock. The server fills in what is free now; saving a different figure starts counting again from it. */
 const stockField = (what: string): Field => ({
@@ -143,53 +155,55 @@ export const SCHEMAS: Record<ResourceKey, ResourceSchema> = {
     key: 'fabrics',
     title: 'Cloths',
     singular: 'cloth',
-    intro: 'Each cloth in your books, by brand, with its photo, specification and price per metre. Suitings are offered in the suit, jacket, trouser and waistcoat designers and shirtings in the shirt designer.',
+    intro: 'Each cloth by its brand, number, book, description and price per metre. Cloths from one book usually share a description and a price: choose the book and they are filled in, or use "Add many from photos" for a whole book at once. Suitings are offered for suits, jackets, pants and waistcoats, shirtings for shirts.',
     fields: [
-      { key: 'brandId', label: 'Brand', type: 'select', required: true, optionsFrom: 'brands' },
-      { key: 'use', label: 'Used for', type: 'select', required: true, options: CLOTH_USES, initial: 'SUITING', hint: 'Decides which designer offers this cloth.' },
-      { key: 'name', label: 'Cloth name', type: 'text', required: true, max: 120, half: true },
-      { key: 'bunchCode', label: 'Bunch / book number', type: 'text', max: 60, half: true, hint: "The merchant's own reference." },
-      { key: 'collection', label: 'Collection', type: 'text', max: 120, half: true },
-      { key: 'composition', label: 'Composition', type: 'text', required: true, max: 160, placeholder: 'e.g. 100% wool', half: true },
-      { key: 'weightGsm', label: 'Weight (grams per metre)', type: 'number', required: true, min: 60, max: 800, half: true, hint: 'Suiting: 280 g is about 9 oz. Shirting is usually 90 to 150 g.' },
-      { key: 'superGrade', label: 'Super grade', type: 'number', min: 80, max: 250, half: true, hint: 'Wool suitings only, e.g. 120. Leave blank otherwise.' },
-      { key: 'yarnCount', label: 'Yarn count', type: 'text', max: 20, half: true, placeholder: 'e.g. 100/2', hint: 'Shirtings only: yarn count and ply. Leave blank otherwise.' },
-      { key: 'weave', label: 'Weave / pattern', type: 'select', required: true, options: WEAVES, half: true, hint: 'Drawn on the garment when there is no photo.' },
-      { key: 'season', label: 'Season', type: 'select', required: true, options: SEASONS, half: true },
-      { key: 'colourName', label: 'Colour name', type: 'text', max: 60, half: true, placeholder: 'e.g. Navy', hint: 'Customers can search by it.' },
+      { key: 'brandId', label: 'Brand', type: 'select', required: true, optionsFrom: 'brands', half: true },
+      { key: 'use', label: 'Used for', type: 'select', required: true, options: CLOTH_USES, initial: 'SUITING', half: true, hint: 'Decides which designer offers this cloth.' },
+      { key: 'name', label: 'Cloth number', type: 'text', required: true, max: 120, half: true, placeholder: 'e.g. 4521', hint: 'The number or name on the swatch. Each cloth of a brand needs its own.' },
+      bookField('bunchCode', 'cloth'),
+      DESCRIPTION,
       { key: 'pricePerMetre', label: 'Price per metre (USD)', type: 'money', required: true, min: 0, half: true },
       stockField('cloth'),
       { key: 'imageId', label: 'Cloth photo', type: 'image', required: true, hint: 'A close, evenly lit, square crop of the cloth with no shadows or folds. The designer repeats this photo across the garment and takes the cloth’s colour from it.' },
-      ...COMMON_TAIL,
+      SHOW,
+      { key: 'composition', label: 'Composition', type: 'text', max: 160, placeholder: 'e.g. 100% wool', half: true, advanced: true },
+      { key: 'weightGsm', label: 'Weight (grams per metre)', type: 'number', min: 60, max: 800, half: true, advanced: true, hint: 'Suiting: 280 g is about 9 oz. Shirting is usually 90 to 150 g.' },
+      { key: 'collection', label: 'Collection', type: 'text', max: 120, half: true, advanced: true },
+      { key: 'colourName', label: 'Colour name', type: 'text', max: 60, half: true, advanced: true, placeholder: 'e.g. Navy', hint: 'Customers can search by it.' },
+      { key: 'superGrade', label: 'Super grade', type: 'number', min: 80, max: 250, half: true, advanced: true, hint: 'Wool suitings only, e.g. 120.' },
+      { key: 'yarnCount', label: 'Yarn count', type: 'text', max: 20, half: true, advanced: true, placeholder: 'e.g. 100/2', hint: 'Shirtings only: yarn count and ply.' },
+      { key: 'weave', label: 'Weave / pattern', type: 'select', options: WEAVES, half: true, advanced: true },
+      { key: 'season', label: 'Season', type: 'select', options: SEASONS, half: true, advanced: true },
     ],
     primary: (i) => text(i, 'name'),
-    secondary: (i) => [i['use'] === 'SHIRTING' ? 'Shirting' : '', text(i, 'brandName'), text(i, 'bunchCode'), text(i, 'composition')].filter(Boolean).join(' · '),
+    secondary: (i) => bookLine(i, 'bunchCode', i['use'] === 'SHIRTING' ? 'Shirting' : '', text(i, 'brandName')),
     price: (i) => money(i['pricePerMetre'], 'per metre'),
     stock: (i) => stockLine(i, 5),
-    bulk: { code: 'bunchCode' },
+    bulk: {},
   },
   linings: {
     key: 'linings',
     title: 'Linings',
     singular: 'lining',
-    intro: 'Jacket linings, graded by material and quality, priced per metre.',
+    intro: 'Each lining by its number, book, description and price per metre. A better lining simply has a higher price: the customer pays for the one they choose. Linings from one book usually share a description and a price: choose the book and they are filled in, or use "Add many from photos" for a whole book at once.',
     fields: [
-      { key: 'name', label: 'Lining name', type: 'text', required: true, max: 120 },
-      { key: 'brand', label: 'Brand', type: 'text', max: 80, half: true, placeholder: 'e.g. Bemberg' },
-      { key: 'collection', label: 'Collection', type: 'text', max: 120, half: true },
-      { key: 'material', label: 'Material', type: 'select', required: true, options: LINING_MATERIALS, half: true },
-      { key: 'quality', label: 'Quality', type: 'select', required: true, options: LINING_QUALITIES, half: true },
-      { key: 'pattern', label: 'Pattern', type: 'select', required: true, options: LINING_PATTERNS, half: true },
-      { key: 'colourName', label: 'Colour name', type: 'text', max: 60, half: true },
-      { key: 'pricePerMetre', label: 'Price per metre (USD)', type: 'money', required: true, min: 0, half: true },
+      { key: 'name', label: 'Lining number', type: 'text', required: true, max: 120, half: true, placeholder: 'e.g. L-204', hint: 'The number or name on the swatch. Every lining needs its own.' },
+      bookField('collection', 'lining'),
+      DESCRIPTION,
+      { key: 'pricePerMetre', label: 'Price per metre (USD)', type: 'money', required: true, min: 0, half: true, hint: '0 shows to customers as "Included".' },
       stockField('jacket, suit and waistcoat'),
       { key: 'imageId', label: 'Lining photo', type: 'image', hint: 'The designer shows it inside the jacket and takes the lining’s colour from it.' },
       { key: 'baseColour', label: 'Colour (only without a photo)', type: 'colour', half: true, hint: 'Leave it out when you add a photo.' },
-      { key: 'accentColour', label: 'Pattern colour (only without a photo)', type: 'colour', half: true, hint: 'For stripes and dots drawn without a photo.' },
-      ...COMMON_TAIL,
+      SHOW,
+      { key: 'brand', label: 'Maker', type: 'text', max: 80, half: true, advanced: true, placeholder: 'e.g. Bemberg' },
+      { key: 'material', label: 'Material', type: 'select', options: LINING_MATERIALS, half: true, advanced: true },
+      { key: 'quality', label: 'Quality grade', type: 'select', options: LINING_QUALITIES, half: true, advanced: true },
+      { key: 'colourName', label: 'Colour name', type: 'text', max: 60, half: true, advanced: true },
+      { key: 'pattern', label: 'Pattern (only without a photo)', type: 'select', options: LINING_PATTERNS, half: true, advanced: true },
+      { key: 'accentColour', label: 'Pattern colour (only without a photo)', type: 'colour', half: true, advanced: true, hint: 'For stripes and dots drawn without a photo.' },
     ],
     primary: (i) => text(i, 'name'),
-    secondary: (i) => `${label(LINING_MATERIALS, i['material'])} · ${label(LINING_QUALITIES, i['quality'])}`,
+    secondary: (i) => bookLine(i, 'collection'),
     price: (i) => money(i['pricePerMetre'], 'per metre'),
     stock: (i) => stockLine(i, 4),
     bulk: {},
@@ -221,41 +235,26 @@ export const SCHEMAS: Record<ResourceKey, ResourceSchema> = {
     key: 'buttons',
     title: 'Buttons',
     singular: 'button',
-    intro: 'Button styles for the jacket, priced per full set.',
+    intro: 'Each button by its number, book, description and price per full set. Buttons from one book or card usually share a description and a price: choose the book and they are filled in, or use "Add many from photos".',
     fields: [
-      { key: 'name', label: 'Button name', type: 'text', required: true, max: 120 },
-      { key: 'material', label: 'Material', type: 'select', required: true, options: BUTTON_MATERIALS, half: true },
-      { key: 'finish', label: 'Finish', type: 'text', max: 60, half: true, placeholder: 'e.g. Polished, matt' },
+      { key: 'name', label: 'Button number', type: 'text', required: true, max: 120, half: true, placeholder: 'e.g. B-18', hint: 'The number or name on the card. Every button needs its own.' },
+      bookField('collection', 'button'),
+      DESCRIPTION,
       { key: 'garment', label: 'Used on', type: 'select', required: true, options: BUTTON_USES, initial: 'SUIT', half: true },
-      { key: 'sizeLigne', label: 'Size (lignes)', type: 'number', required: true, min: 10, max: 60, initial: 32, half: true, hint: '32L is a typical jacket front, 24L a cuff. 40 lignes = 1 inch.' },
-      { key: 'colourName', label: 'Colour name', type: 'text', max: 60, half: true },
-      { key: 'pricePerSet', label: 'Price per set (USD)', type: 'money', required: true, min: 0, half: true },
-      { key: 'imageId', label: 'Button photo', type: 'image', hint: 'This exact photo is sewn onto the jacket picture. Take it straight on, the whole button in view, on a plain white or see-through background; the background is removed for you.' },
-      { key: 'baseColour', label: 'Colour (only without a photo)', type: 'colour', half: true, hint: 'Without a photo the button is drawn from its material and this colour.' },
-      { key: 'rimColour', label: 'Edge colour (only without a photo)', type: 'colour', half: true, hint: 'Optional. A slightly darker shade.' },
-      ...COMMON_TAIL,
+      { key: 'pricePerSet', label: 'Price per set (USD)', type: 'money', required: true, min: 0, half: true, hint: '0 shows to customers as "Included".' },
+      { key: 'imageId', label: 'Button photo', type: 'image', hint: 'This exact photo is sewn onto the garment picture. Take it straight on, the whole button in view, on a plain white or see-through background; the background is removed for you.' },
+      { key: 'baseColour', label: 'Colour (only without a photo)', type: 'colour', half: true, hint: 'Without a photo the button is drawn in this colour.' },
+      SHOW,
+      { key: 'material', label: 'Material', type: 'select', options: BUTTON_MATERIALS, half: true, advanced: true },
+      { key: 'finish', label: 'Finish', type: 'text', max: 60, half: true, advanced: true, placeholder: 'e.g. Polished, matt' },
+      { key: 'sizeLigne', label: 'Size (lignes)', type: 'number', min: 10, max: 60, half: true, advanced: true, hint: '32L is a typical jacket front, 24L a cuff. 40 lignes = 1 inch.' },
+      { key: 'colourName', label: 'Colour name', type: 'text', max: 60, half: true, advanced: true },
+      { key: 'rimColour', label: 'Edge colour (only without a photo)', type: 'colour', half: true, advanced: true, hint: 'Optional. A slightly darker shade.' },
     ],
     primary: (i) => text(i, 'name'),
-    secondary: (i) => `${label(BUTTON_MATERIALS, i['material'])} · ${i['sizeLigne']}L`,
+    secondary: (i) => bookLine(i, 'collection', i['garment'] === 'SHIRT' ? 'Shirt' : ''),
     price: (i) => money(i['pricePerSet'], 'per set'),
     bulk: {},
-  },
-  making: {
-    key: 'making',
-    title: 'Making prices',
-    singular: 'making price',
-    intro: 'What you charge to make each garment, by construction, and how much cloth and lining it uses. The designer adds cloth, lining and buttons to this to show the customer a price. A shirt has one making price: choose Shirt and Standard, about 2 metres of cloth and 0 of lining. Shirts cannot be ordered until it is switched on.',
-    fields: [
-      { key: 'garment', label: 'Garment', type: 'select', required: true, options: GARMENTS, initial: 'JACKET', half: true },
-      { key: 'construction', label: 'Construction', type: 'select', required: true, options: CONSTRUCTIONS, half: true },
-      { key: 'makingPrice', label: 'Making price (USD)', type: 'money', required: true, min: 0, half: true, hint: 'Labour and canvas, without cloth, lining or buttons.' },
-      { key: 'clothMetres', label: 'Cloth used (metres)', type: 'number', step: 0.05, required: true, min: 0.1, max: 10, half: true, hint: 'At 150 cm width. e.g. 1.8 for a jacket, 2 for a shirt.' },
-      { key: 'liningMetres', label: 'Lining used (metres)', type: 'number', step: 0.05, required: true, min: 0, max: 10, half: true },
-      ...COMMON_TAIL,
-    ],
-    primary: (i) => `${label(GARMENTS, i['garment'])} · ${label(CONSTRUCTIONS, i['construction'])}`,
-    secondary: (i) => `${i['clothMetres']} m cloth · ${i['liningMetres']} m lining`,
-    price: (i) => money(i['makingPrice'], 'making'),
   },
   measurements: {
     key: 'measurements',

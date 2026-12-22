@@ -14,7 +14,10 @@ export interface AdminProfile {
   role: StaffRole;
 }
 
-/** Staff session. The browser holds an HttpOnly cookie; this service only knows who is signed in. */
+/**
+ * Staff session. The browser holds an HttpOnly cookie and the server keeps the session in its database, so it
+ * survives a server restart; this service only knows who is signed in.
+ */
 @Injectable({ providedIn: 'root' })
 export class AdminAuthService {
   private readonly http = inject(HttpClient);
@@ -57,6 +60,11 @@ export class AdminAuthService {
   /** The current password is checked on the server. */
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     await firstValueFrom(this.http.put(apiUrl('/admin/auth/password'), { currentPassword, newPassword }, { responseType: 'text' }));
+  }
+
+  /** Signs this account out on every other browser and device; this one stays signed in. */
+  async logoutOthers(): Promise<void> {
+    await firstValueFrom(this.http.post(apiUrl('/admin/auth/logout-others'), {}, { responseType: 'text' }));
   }
 
   /** Called when any admin request comes back 401: the session ended. */

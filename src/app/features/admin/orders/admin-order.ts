@@ -2,13 +2,16 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { CatalogueService } from '../../../core/api/catalogue.service';
 import { RouterLink } from '@angular/router';
-import { ORDER_STATUS_LABEL, OrderEvent, OrderStatus, StaffRef, paymentLabel } from '../../../core/api/order.service';
+import { ORDER_STATUS_LABEL, Order, OrderEvent, OrderItem, OrderStatus, StaffRef, paymentLabel, percent } from '../../../core/api/order.service';
 import { usd } from '../../../core/config/money';
 import { ApiProblem } from '../../../core/http/api';
 import { fromCm } from '../../design/measure/measurements';
+import { GarmentPicture } from '../../design/stage/garment-picture';
 import { OrderPicture, orderPictures } from '../../../shared/order-picture/order-picture';
+import { downloadReceipt, receiptTitle } from '../../../shared/receipt/receipt-pdf';
 import { AdminAuthService } from '../admin-auth.service';
 import { AdminDesk, DeskOrder } from '../admin-desk.service';
+import { hasSizeAllowance, splitOptions } from './cutting-list';
 
 /** What staff call each step when moving an order on. */
 const ACTION: Record<OrderStatus, string> = {
@@ -111,6 +114,15 @@ export class AdminOrder {
     }
   }
 
+  /** The order's choices as the workshop reads them: what to fetch and cut first, then the design. */
+  protected split(item: OrderItem): ReturnType<typeof splitOptions> {
+    return splitOptions(item);
+  }
+
+  protected sized(item: OrderItem): boolean {
+    return hasSizeAllowance(item);
+  }
+
   protected print(): void {
     globalThis.print?.();
   }
@@ -125,7 +137,11 @@ export class AdminOrder {
     this.error.set('');
     try {
       const { jobSheetPdf } = await import('./job-sheet-pdf');
-      const pictures = order.items[0] ? await orderPictures(order.items[0], this.catalogue) : [];
+      // Every garment gets its own pictures, one after another: drawing them at once would fight over the one renderer.
+      const pictures: GarmentPicture[][] = [];
+      for (const item of order.items) {
+        pictures.push(await orderPictures(item, this.catalogue));
+      }
       const bytes = await jobSheetPdf(order, pictures);
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const link = document.createElement('a');
@@ -135,6 +151,31 @@ export class AdminOrder {
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch {
       this.error.set('The PDF could not be made. Use "Print job sheet" instead, or reload the page and try again.');
+    } finally {
+      this.makingPdf.set(false);
+    }
+  }
+
+  protected receiptName(o: DeskOrder): string {
+    return o.payment ? receiptTitle({ payment: o.payment }) : 'Invoice';
+  }
+
+  protected rate(value: number): string {
+    return percent(value);
+  }
+
+  /** Saves the customer's bill as a PDF. Only someone who sees prices and the customer is offered it. */
+  protected async downloadReceipt(): Promise<void> {
+    const order = this.order();
+    if (!order || !order.payment || !order.contact || this.makingPdf()) {
+      return;
+    }
+    this.makingPdf.set(true);
+    this.error.set('');
+    try {
+      await downloadReceipt(order as Order);
+    } catch {
+      this.error.set('The PDF could not be made. Reload the page and try again.');
     } finally {
       this.makingPdf.set(false);
     }
@@ -155,7 +196,7 @@ export class AdminOrder {
   /** One line describing a history entry. */
   protected describe(e: OrderEvent): string {
     switch (e.kind) {
-      case 'PLACED': return 'Order placed';
+      case 'PLACED': return 'Bag started';
       case 'CUSTOMER_CHANGED': return 'Customer changed the order';
       case 'STATUS': return e.toStatus ? `Moved to ${ORDER_STATUS_LABEL[e.toStatus].toLowerCase()}` : 'Step changed';
       case 'ASSIGNED': return e.message ?? 'Assignment changed';

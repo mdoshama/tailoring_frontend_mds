@@ -1,6 +1,6 @@
 import { PublicCatalogue } from '../../../core/api/catalogue.service';
 import { usd } from '../../../core/config/money';
-import { toCloth } from '../jacket-designer/catalogue-adapter';
+import { buttonMeta, toCloth } from '../jacket-designer/catalogue-adapter';
 import { ButtonOption } from '../jacket-designer/jacket-options';
 import { EMPTY_SHIRT_OPTIONS, SAMPLE_SHIRT_OPTIONS, ShirtMaking, ShirtOptions } from './shirt-options';
 
@@ -24,7 +24,7 @@ export function toShirtOptions(catalogue: PublicCatalogue | null, allowSamples =
     .filter((b) => b.garment === 'SHIRT')
     .map((b) => {
       const base = safeHex(b.baseColour, '#f1efe9');
-      const material = MATERIALS[b.material] ?? b.material;
+      const material = b.material ? MATERIALS[b.material] ?? b.material : '';
       return {
         id: b.id,
         label: b.name,
@@ -33,11 +33,11 @@ export function toShirtOptions(catalogue: PublicCatalogue | null, allowSamples =
         rim: safeHex(b.rimColour, '#cfccc2'),
         thumb: b.thumbUrl ?? undefined,
         photo: b.imageUrl ?? b.thumbUrl ?? undefined,
-        kind: b.material,
-        material,
+        kind: b.material ?? undefined,
+        material: material || undefined,
         hint: b.description ?? undefined,
         pricePerSet: b.pricePerSet,
-        meta: `${[material, b.finish].filter(Boolean).join(', ')}, ${b.sizeLigne}L · ${b.pricePerSet > 0 ? usd(b.pricePerSet) + ' per set' : 'Included'}`,
+        meta: buttonMeta(material, b),
       };
     });
   const rule = (c.making ?? []).find((m) => m.garment === 'SHIRT' && m.construction === 'STANDARD');

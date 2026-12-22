@@ -145,3 +145,10 @@
     transform: none;
   }
 }
+
+// How many garments wait in the bag: a small figure on the corner of the bag icon.
+.nav__bag { position: relative; }
+.nav__count {
+  position: absolute; top: 6px; right: 2px; display: grid; place-items: center; min-width: 15px; height: 15px; padding: 0 4px;
+  border-radius: 8px; background: #1d1d1f; color: #fff; font-size: 10px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+}

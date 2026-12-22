@@ -1,5 +1,7 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { bookName } from '../../../core/config/book';
 import { ApiProblem, apiUrl } from '../../../core/http/api';
 import { AdminApi } from '../admin-api.service';
 import { Field, Item, Option, ResourceKey, SCHEMAS } from '../resource-schemas';
@@ -11,6 +13,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 /** One screen that lists, adds, edits and deletes any catalogue resource described in resource-schemas. */
 @Component({
   selector: 'app-resource-manager',
+  imports: [NgTemplateOutlet],
   templateUrl: './resource-manager.html',
   styleUrl: './resource-manager.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +75,28 @@ export class ResourceManager {
     const own = new Set(['name', 'imageId', 'stockMetres', 'colourName', this.bulkCode() ?? '']);
     return fields.filter((f) => !own.has(f.key) && f.type !== 'colour');
   });
+
+  /** The form's everyday fields, and the details most items do not need (shown under "More details"). */
+  protected readonly mainFields = computed(() => this.formFields().filter((f) => !f.advanced));
+  protected readonly moreFields = computed(() => this.formFields().filter((f) => f.advanced));
+  /** "More details" starts open when it already holds something, or something in it needs fixing. */
+  protected readonly moreOpen = computed(() => this.moreFields().some((f) => {
+    const v = this.draft()[f.key];
+    return !!this.fieldErrors()[f.key] || (v !== null && v !== undefined && v !== '');
+  }));
+
+  /** The field that names the book an item comes from, if this kind of stock has one. */
+  private readonly bookKey = computed(() => this.schema().fields.find((f) => f.book)?.key ?? null);
+  /** Every book already used, for the list offered under the Book box. */
+  protected readonly books = computed(() => {
+    const key = this.bookKey();
+    const names = key ? this.items().map((i) => String(i[key] ?? '').trim()).filter(Boolean) : [];
+    return [...new Set(names)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  });
+  /** Says what was filled in from a book, so nothing changes on the form without being pointed out. */
+  protected readonly bookNote = signal('');
+  /** What the chosen book filled in, so it can be taken back if the book is changed. */
+  private fromBook: Record<string, unknown> = {};
 
   protected readonly needsBrands = computed(() => this.schema().fields.some((f) => f.optionsFrom === 'brands'));
 
@@ -279,6 +304,8 @@ export class ResourceManager {
     this.formError.set('');
     this.notice.set('');
     this.copyOf.set('');
+    this.bookNote.set('');
+    this.fromBook = {};
     this.editing.set(target);
     queueMicrotask(() => document.getElementById('resource-form-title')?.focus());
   }
@@ -311,6 +338,59 @@ export class ResourceManager {
     this.draft.update((d) => ({ ...d, [key]: value }));
     if (this.fieldErrors()[key]) {
       this.fieldErrors.update((e) => ({ ...e, [key]: '' }));
+    }
+  }
+
+  /**
+   * Sets the book. When adding (not editing) and the book is one already in the list, whatever the form still has
+   * empty is filled in from the newest item of that book: its description, price and the other shared details.
+   * Nothing already typed is changed, and the item's own number, photo and stock are never copied.
+   */
+  protected setBook(key: string, value: string): void {
+    this.set(key, value);
+    this.bookNote.set('');
+    const target = this.editing();
+    const name = value.trim().toLowerCase();
+    if (target !== 'new' && target !== 'bulk') {
+      return;
+    }
+    // What an earlier book filled in, and nobody has changed since, is taken back first: typing "Book 1" on the
+    // way to "Book 12" must not leave Book 1's price behind.
+    const draft = { ...this.draft() };
+    for (const f of this.formFields()) {
+      if (f.key in this.fromBook && draft[f.key] === this.fromBook[f.key]) {
+        draft[f.key] = f.initial ?? null;
+      }
+    }
+    this.fromBook = {};
+    this.draft.set(draft);
+    const brand = draft['brandId'];
+    const sameBook = this.items().filter((i) => String(i[key] ?? '').trim().toLowerCase() === name);
+    // A cloth book belongs to a brand: prefer the book of the brand already chosen.
+    const source = name ? sameBook.find((i) => !brand || i['brandId'] === brand) ?? sameBook[0] : undefined;
+    if (!source) {
+      return;
+    }
+    const own = new Set(['name', 'imageId', 'stockMetres', 'active', key]);
+    const filled: string[] = [];
+    for (const f of this.formFields()) {
+      const current = draft[f.key];
+      const value = source[f.key];
+      const empty = current === null || current === undefined || current === '';
+      // A choice that only has its starting value (such as "Used for") follows the book too.
+      const untouched = f.initial !== undefined && current === f.initial;
+      if (own.has(f.key) || f.type === 'checkbox' || f.type === 'colour' || value === null || value === undefined || value === '' || value === current) {
+        continue;
+      }
+      if (empty || untouched) {
+        draft[f.key] = value;
+        this.fromBook[f.key] = value;
+        filled.push(f.label.replace(/ \(.*\)$/, '').toLowerCase());
+      }
+    }
+    if (filled.length) {
+      this.draft.set(draft);
+      this.bookNote.set(`Filled in from ${bookName(String(source[key]))}: ${filled.join(', ')}. Change anything that differs for this one.`);
     }
   }
 

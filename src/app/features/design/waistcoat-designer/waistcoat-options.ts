@@ -48,7 +48,8 @@ export interface WaistcoatGroup {
 export interface WaistcoatStep { id: string; title: string; view: WaistcoatView; groups: readonly WaistcoatGroup[] }
 
 /** The shop's charge to make one waistcoat, and the cloth and lining it uses. */
-export interface WaistcoatMaking { makingPrice: number; clothMetres: number; liningMetres: number }
+/** `extraClothMetres` is the part of `clothMetres` added for the customer's size. */
+export interface WaistcoatMaking { makingPrice: number; clothMetres: number; liningMetres: number; extraClothMetres?: number }
 
 /** Everything the waistcoat designer can offer. */
 export interface WaistcoatOptions {

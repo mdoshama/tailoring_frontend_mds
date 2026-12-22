@@ -21,8 +21,9 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" /></svg>
         }
       </a>
-      <a class="nav__icon" routerLink="/bag" aria-label="Bag">
+      <a class="nav__icon nav__bag" routerLink="/bag" [attr.aria-label]="bagCount() ? 'Bag, ' + bagCount() + (bagCount() === 1 ? ' garment' : ' garments') : 'Bag'" (click)="closeMenu()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+        @if (bagCount()) { <span class="nav__count" aria-hidden="true">{{ bagCount() }}</span> }
       </a>
       <button
         class="nav__icon nav__menu-btn"

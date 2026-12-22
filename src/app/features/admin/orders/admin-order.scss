@@ -9,6 +9,8 @@
 .card p { margin: 0; font-size: 14px; line-height: 1.5; }
 .sm { margin-top: 8px !important; font-size: 12.5px !important; }
 .dl--bill dd { text-align: right; font-variant-numeric: tabular-nums; }
+.dl--cut .is-cut dd { font-weight: 600; }
+.flag { margin-top: 10px !important; padding: 10px 12px; border-radius: 10px; background: #fff3d6; color: #5c3d00; font-size: 13px !important; }
 .sum { font-weight: 600; dt { color: var(--ink) !important; } }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .card__title .pill { margin-left: 6px; vertical-align: 2px; }

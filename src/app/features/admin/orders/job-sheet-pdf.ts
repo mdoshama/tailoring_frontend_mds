@@ -1,8 +1,9 @@
-import type { PDFFont, PDFPage } from 'pdf-lib';
-import { ORDER_STATUS_LABEL, OrderItem } from '../../../core/api/order.service';
+import type { PDFFont, PDFImage, PDFPage } from 'pdf-lib';
+import { ORDER_STATUS_LABEL, OrderItem, OrderOption } from '../../../core/api/order.service';
 import { DeskOrder } from '../admin-desk.service';
 import { GarmentPicture } from '../../design/stage/garment-picture';
 import { fromCm } from '../../design/measure/measurements';
+import { hasSizeAllowance, splitOptions } from './cutting-list';
 
 /** US Letter, in points. */
 const W = 612, H = 792, M = 42;
@@ -34,12 +35,12 @@ export function wrap(text: string, width: number, measure: (s: string) => number
 }
 
 /**
- * The workshop job sheet as a PDF: what to make and to what measurements, with pictures of the garment.
+ * The workshop job sheet as a PDF: every garment of the order, what to make and to what measurements, with its pictures.
  * It is for the person cutting and sewing, so it never carries the customer's name or contact details,
  * prices or payment, whoever downloads it. The order number is what ties the garment to the customer.
  * Made in the browser from the order already on screen; nothing is sent anywhere.
  */
-export async function jobSheetPdf(order: DeskOrder, pictures: readonly GarmentPicture[]): Promise<Uint8Array> {
+export async function jobSheetPdf(order: DeskOrder, pictures: readonly (readonly GarmentPicture[])[]): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
@@ -48,7 +49,8 @@ export async function jobSheetPdf(order: DeskOrder, pictures: readonly GarmentPi
   const clean = (s: string | null | undefined): string => printable(s ?? '', known);
   doc.setTitle(`${clean(order.orderNumber)} job sheet`);
   doc.setCreator('MDs Bespoke Tailor');
-  const images = await Promise.all(pictures.map((p) => doc.embedJpg(p.url)));
+  // One list of pictures per garment, in the order's own order; a garment with none simply has none.
+  const images = await Promise.all(pictures.map((shots) => Promise.all(shots.map((p) => doc.embedJpg(p.url)))));
 
   let page: PDFPage = doc.addPage([W, H]);
   let y = H - M;
@@ -99,13 +101,27 @@ export async function jobSheetPdf(order: DeskOrder, pictures: readonly GarmentPi
   rule(y);
 
   for (const [index, item] of order.items.entries()) {
+    // Each garment after the first starts its own page: the pages may go to different benches.
+    if (index > 0) {
+      page = doc.addPage([W, H]);
+      y = H - M + 14;
+    }
     room(60);
     y -= 26;
+    if (order.items.length > 1) {
+      text(`GARMENT ${index + 1} OF ${order.items.length}`, M, y + 20, 7.5, bold, SOFT);
+    }
     text(clean(item.title), M, y, 15, bold);
     y -= 12;
-    y = drawPicturesAndMeasurements(item, index === 0 ? pictures : []);
+    y = drawPicturesAndMeasurements(item, pictures[index] ?? [], images[index] ?? []);
+    const parts = splitOptions(item);
+    heading('Cutting list');
+    drawOptions(parts.cutting);
+    if (hasSizeAllowance(item)) {
+      paragraph('Larger or taller than a regular size: extra cloth is allowed for. Check the measurements against the height and weight before cutting.', 9.5);
+    }
     heading('Design');
-    drawOptions(item);
+    drawOptions(parts.design);
   }
 
   if (order.note) {
@@ -133,7 +149,7 @@ export async function jobSheetPdf(order: DeskOrder, pictures: readonly GarmentPi
   return doc.save();
 
   /** Pictures on the left, measurements beside them. Returns the new height. */
-  function drawPicturesAndMeasurements(item: OrderItem, shots: readonly GarmentPicture[]): number {
+  function drawPicturesAndMeasurements(item: OrderItem, shots: readonly GarmentPicture[], drawn: readonly PDFImage[]): number {
     const gap = 8, picW = 116, picH = Math.round((picW * 628) / 444);
     const leftW = shots.length ? shots.length * picW + (shots.length - 1) * gap + 18 : 0;
     const rows = item.measurementMode === 'FITTING' ? 2 : item.measurements.length;
@@ -141,7 +157,7 @@ export async function jobSheetPdf(order: DeskOrder, pictures: readonly GarmentPi
     const start = y;
     shots.forEach((shot, i) => {
       const x = M + i * (picW + gap);
-      page.drawImage(images[i], { x, y: start - picH, width: picW, height: picH });
+      page.drawImage(drawn[i], { x, y: start - picH, width: picW, height: picH });
       text(shot.label, x, start - picH - 12, 8.5, regular, SOFT);
     });
     const x = M + leftW;
@@ -167,9 +183,9 @@ export async function jobSheetPdf(order: DeskOrder, pictures: readonly GarmentPi
   }
 
   /** Every choice, in two columns. */
-  function drawOptions(item: OrderItem): void {
+  function drawOptions(options: readonly OrderOption[]): void {
     const colW = (W - 2 * M - 20) / 2, nameW = 118;
-    const cells = item.options.map((o) => ({
+    const cells = options.map((o) => ({
       name: wrap(clean(o.name), nameW - 6, (t) => regular.widthOfTextAtSize(t, 8.5)),
       value: wrap(clean(o.label), colW - nameW, (t) => bold.widthOfTextAtSize(t, 10)),
     }));
