@@ -1,4 +1,3 @@
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pg__head h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
 .head__right { display: grid; justify-items: end; gap: 8px; }
 .head__tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -13,7 +12,7 @@
 .flag { margin-top: 10px !important; padding: 10px 12px; border-radius: 10px; background: #fff3d6; color: #5c3d00; font-size: 13px !important; }
 .sum { font-weight: 600; dt { color: var(--ink) !important; } }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.card__title .pill { margin-left: 6px; vertical-align: 2px; }
+.card-title .pill { margin-left: 6px; vertical-align: 2px; }
 .who { margin-bottom: 12px !important; font-size: 17px !important; font-weight: 600; }
 
 .log {
@@ -39,3 +38,9 @@
   app-order-picture { max-width: 380px; }
   .dl div { break-inside: avoid; }
 }
+
+// Who is making a garment and how far it has come, at the top of its card.
+.work { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #f5f5f7; }
+.work__who { display: grid; min-width: 190px; b { font-size: 15px; } }
+.work__stage { display: grid; }
+.work .form-label { font-size: 12px; }

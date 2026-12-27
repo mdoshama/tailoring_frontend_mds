@@ -69,14 +69,14 @@ describe('a suit in the jacket studio', () => {
     expect(partSummary(DEFAULT_PARTS, 'waistcoat')).toBe('Five buttons, points bottom, no lapels, two pockets, lining back');
   });
 
-  it('measures a suit as a jacket and trousers, asking for the seat once', () => {
+  it('measures a suit as a jacket and trousers, asking for the hip once', () => {
     const codes = SUIT_MEASURES.map((m) => m.code);
     expect(codes).toContain('hip');
     expect(codes).not.toContain('seat');
     expect(new Set(codes).size).toBe(codes.length);
     expect(new Set(SUIT_MEASURES.map((m) => m.name)).size).toBe(SUIT_MEASURES.length);
     expect(THREE_PIECE_MEASURES.map((m) => m.code)).toEqual([...codes, 'waistcoat_length']);
-    expect(WAISTCOAT_MEASURES.map((m) => m.code)).toEqual(['chest', 'waist', 'waistcoat_length']);
+    expect(WAISTCOAT_MEASURES.map((m) => m.code)).toEqual(['waistcoat_length', 'chest', 'waist', 'hip', 'shoulder', 'half_back', 'neck']);
     expect(OUTFITS.THREE_PIECE.measures).toBe(THREE_PIECE_MEASURES);
   });
 });

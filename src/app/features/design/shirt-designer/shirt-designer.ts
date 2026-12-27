@@ -1,3 +1,4 @@
+import { MEASURE_VIDEO_URL } from '../../../core/config/measure-guide';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, isDevMode, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CatalogueService } from '../../../core/api/catalogue.service';
@@ -10,7 +11,8 @@ import { Camera, JacketRenderer } from '../jacket-designer/render/jacket-rendere
 import { MeasureGuide } from '../measure/measure-guide';
 import { BodySize } from '../measure/body-size';
 import { clothAllowance, sameAllowance, sized } from '../measure/cloth-allowance';
-import { MeasureDef, MeasureDraft, SHIRT_MEASURES, Unit, fromCm, measureError, toCm, toMeasureDefs, bodyDone, bodyFields, bodyOf, convertEntered, enteredFromOrder } from '../measure/measurements';
+import { MeasureDef, MeasureDraft, SHIRT_MEASURES, Unit, fromCm, measureError, toCm, toMeasureDefs, bodyDone, bodyFields, bodyOf, convertEntered, enteredFromOrder, nothingWrong } from '../measure/measurements';
+import { MeasurementProfileService, fillFromProfile } from '../measure/measurement-profile';
 import { ClothShop } from '../stage/cloth-shop';
 import { SpinChoice, SpinPiece, SpinView } from '../stage/spin-view';
 import { WEARER_LABEL, Wearer, WearerGate, WearerService } from '../stage/wearer';
@@ -73,6 +75,9 @@ const DETAIL: Partial<Record<keyof ShirtDesign, Camera>> = {
 export class ShirtDesigner {
   /** From ?step=review: where to open, used when coming back from signing in. */
   readonly startAt = input<string>(undefined, { alias: 'step' });
+  /** ?cloth=...: opened from a cloth's page, so the design starts in that cloth. */
+  readonly clothId = input<string>(undefined, { alias: 'cloth' });
+  private clothTaken = false;
   /** From ?order=<id>: an order the customer placed and wants to change. */
   readonly orderId = input<string>(undefined, { alias: 'order' });
   /** ?item=: which garment of that order to open; its first when left out. */
@@ -80,6 +85,10 @@ export class ShirtDesigner {
 
   protected readonly catalogue = inject(CatalogueService);
   protected readonly customer = inject(CustomerAuthService);
+  private readonly savedMeasures = inject(MeasurementProfileService);
+  private savedTried = false;
+  /** True when the measurement step was filled in from the customer's saved profile. */
+  protected readonly usedSaved = signal(false);
   private readonly orders = inject(OrderService);
   private readonly router = inject(Router);
   /** Development shows sample shirtings when the shop has none; production never does. */
@@ -118,10 +127,12 @@ export class ShirtDesigner {
     return live.length ? live : SHIRT_MEASURES;
   });
   protected readonly measureIndex = signal(0);
+  /** The shop's video on measuring yourself; empty until there is one. */
+  protected readonly videoUrl = MEASURE_VIDEO_URL;
   protected readonly activeMeasure = computed(() => this.measureDefs()[Math.min(this.measureIndex(), this.measureDefs().length - 1)]);
   protected readonly measuresDone = computed(() => {
     const m = this.measure();
-    return bodyDone(m) && (m.mode === 'fitting' || this.measureDefs().every((d) => {
+    return bodyDone(m) && (this.measureDefs().every((d) => {
       const text = m.entered[d.code];
       return (text ?? '').trim() ? measureError(d, text, m.unit) === null : !d.required;
     }));
@@ -179,17 +190,17 @@ export class ShirtDesigner {
       { label: 'Sleeves', value: long ? `Long, ${label('cuff').toLowerCase()} cuffs${d.contrast === 'yes' ? ' in white' : ''}` : 'Short', step: 'cuffs' },
       { label: 'Front', value: `${label('front')}, ${label('pocket').toLowerCase()}`, step: 'front' },
       { label: 'Back', value: `${label('back')}, ${label('hem').toLowerCase()}`, step: 'back' },
-      { label: 'Buttons', value: button ? button.label : !this.options().buttons.length ? 'Chosen with your tailor' : d.buttons ? 'Not available' : 'Not chosen yet', step: 'buttons' },
+      { label: 'Buttons', value: button ? button.label : !this.options().buttons.length ? 'Chosen with your tailor' : d.buttons ? 'Not available' : 'Matched to your cloth', step: 'buttons' },
       { label: 'Buttonholes', value: threadName(d.thread), step: 'buttons' },
       { label: 'Monogram', value: d.monogram ? `${d.monogram} (${label('monoPlace').toLowerCase()}, ${label('monoFont').toLowerCase()}, ${threadName(d.monoThread).toLowerCase()} thread)` : 'None', step: 'monogram' },
-      { label: 'Measurements', value: m.mode === 'fitting' ? 'Taken at a fitting' : this.measureText() || 'Not added yet', step: 'measurements' },
+      { label: 'Measurements', value: this.measuresDone() ? this.measureText() || 'Added' : 'Not added yet: needed before you order', step: 'measurements' },
     ];
   });
 
   protected readonly canSend = computed(() => this.unavailable().length === 0 && this.options().source !== 'empty' && this.stillToChoose().length === 0);
   /**
-   * What the customer has not chosen yet, of the things the shop stocks. Nothing is chosen for them: until they
-   * choose, the garment is drawn in plain calico, and its lining and buttons in the colour of the cloth.
+   * What must still be chosen before checkout: only the cloth. Lining and buttons are optional. Left alone, each
+   * is matched to the cloth by the workshop (and drawn in its colour) at no extra charge, so it never stops an order.
    */
   protected readonly stillToChoose = computed(() => {
     const o = this.options();
@@ -198,7 +209,7 @@ export class ShirtDesigner {
     }
     const d = this.design() as unknown as Record<string, string>;
     const stock: Record<string, readonly unknown[]> = { fabric: o.fabrics, lining: 'linings' in o ? (o as { linings: readonly unknown[] }).linings : [], buttons: o.buttons };
-    const all: readonly [string, string, string][] = [['fabric','cloth','fabric'],['buttons','buttons','buttons']];
+    const all: readonly [string, string, string][] = [['fabric','cloth','fabric']];
     return all.filter(([key]) => !d[key] && stock[key].length > 0).map(([key, label, step]) => ({ key, label, step }));
   });
   /** The price of what has been chosen, while lining or buttons are still to choose. */
@@ -279,6 +290,53 @@ export class ShirtDesigner {
       if (id && UUID.test(id)) {
         untracked(() => void this.loadOrder(id));
       }
+    });
+
+    // ?cloth=... puts that cloth on the garment once the collection has loaded, unless a garment in the bag is being changed.
+    effect(() => {
+      const id = this.clothId();
+      const stocked = !!id && this.options().fabrics.some((f) => f.id === id);
+      if (!stocked || this.clothTaken) {
+        return;
+      }
+      this.clothTaken = true;
+      untracked(() => {
+        const order = this.orderId();
+        if (!(order && UUID.test(order)) && this.design().fabric !== id) {
+          this.set('fabric', id);
+        }
+      });
+    });
+
+    // A signed-in customer's saved measurements fill in the measurement step, once, unless measurements are already
+    // typed there. A garment opened from the bag is filled only when it has none of its own (see loadOrder).
+    effect(() => {
+      if (this.customer.signedIn()) {
+        untracked(() => void this.savedMeasures.load());
+      }
+    });
+    effect(() => {
+      const saved = this.savedMeasures.profile();
+      const defs = this.measureDefs();
+      this.editing();
+      if (!saved || this.savedTried) {
+        return;
+      }
+      this.savedTried = true;
+      untracked(() => {
+        const id = this.orderId();
+        // While a garment from the bag is still loading, wait: its own measurements come first.
+        if (id && UUID.test(id) && !this.editing()) {
+          this.savedTried = false;
+          return;
+        }
+        const filled = fillFromProfile(this.measure(), saved, defs);
+        if (filled) {
+          this.measure.set(filled);
+          this.usedSaved.set(true);
+          this.persistMeasure();
+        }
+      });
     });
 
   }
@@ -542,8 +600,9 @@ export class ShirtDesigner {
 
   /** The first thing still needed before the order can be placed, in words for the customer. */
   protected readonly blocker = computed<string | null>(() => {
-    if (!this.measuresDone()) {
-      return bodyDone(this.measure()) ? 'Add your measurements, or choose to be measured at a fitting.' : 'Add your height and weight on the Measurements step.';
+    // A garment may wait in the bag without measurements, but nothing that has been typed may be wrong.
+    if (!nothingWrong(this.measure(), this.measureDefs())) {
+      return 'One of your measurements looks wrong. Please check the Measurements step.';
     }
     return null;
   });
@@ -578,6 +637,8 @@ export class ShirtDesigner {
       const existing = this.editing();
       const item = this.editingItem();
       const order = existing && item ? await this.orders.changeItem(existing.id, item, body) : await this.orders.addToBag(body);
+      // The server keeps the measurements given with a garment in the customer's profile: read it afresh next time.
+      this.savedMeasures.forget();
       this.clearDraft();
       if (order.status === 'PENDING_PAYMENT' && !existing && then === 'checkout') {
         // Design, measurements, then delivery and the bill: one journey, with no stop in between.
@@ -629,9 +690,10 @@ export class ShirtDesigner {
       monogram: d.monogram.trim(),
       quantity: shirtCount(d),
       options,
-      measurementMode: m.mode === 'own' ? 'OWN' : 'FITTING',
+      // Sent as measured only when every measurement, the height and the weight are in; otherwise the garment waits for them.
+      measurementMode: this.measuresDone() ? 'OWN' : 'FITTING',
       measurementUnit: m.unit === 'in' ? 'IN' : 'CM',
-      measurements: m.mode === 'own'
+      measurements: this.measuresDone()
         ? this.measureDefs().filter((def) => this.measured(def)).map((def) => ({ code: def.code, valueCm: toCm(m.entered[def.code], m.unit) as number }))
         : [],
       ...bodyFields(m),
@@ -651,7 +713,7 @@ export class ShirtDesigner {
       this.design.set(shirtFromOrder(item));
       const unit: Unit = item.measurementUnit === 'CM' ? 'cm' : 'in';
       this.measure.set({
-        mode: item.measurementMode === 'OWN' ? 'own' : 'fitting', unit,
+        mode: 'own', unit,
         entered: enteredFromOrder(item, unit),
       });
       this.editing.set(order);
@@ -700,10 +762,11 @@ function loadDesign(): ShirtDesign {
 }
 
 function loadMeasure(): MeasureDraft {
-  const m: MeasureDraft = { mode: 'fitting', unit: 'in', entered: {} };
+  // Measuring yourself is the only way to be measured.
+  const m: MeasureDraft = { mode: 'own', unit: 'in', entered: {} };
   try {
     const stored = JSON.parse(localStorage.getItem(MEASURE_KEY) ?? 'null') as Partial<MeasureDraft> | null;
-    if (stored && (stored.mode === 'own' || stored.mode === 'fitting')) {
+    if (stored && stored.mode === 'own') {
       m.mode = stored.mode;
     }
     if (stored && (stored.unit === 'in' || stored.unit === 'cm')) {

@@ -3,10 +3,13 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "start": "ng serve tailor_frontend_mds",
+    "build": "ng build tailor_frontend_mds",
+    "watch": "ng build tailor_frontend_mds --watch --configuration development",
+    "test": "ng test tailor_frontend_mds",
+    "start:admin": "ng serve admin",
+    "build:admin": "ng build admin",
+    "build:all": "ng build tailor_frontend_mds && ng build admin"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
@@ -17,6 +20,7 @@
     "@angular/forms": "^22.1.0",
     "@angular/platform-browser": "^22.1.0",
     "@angular/router": "^22.1.0",
+    "bootstrap": "^5.3.8",
     "pdf-lib": "1.17.1",
     "rxjs": "~7.8.0",
     "three": "^0.187.0",

@@ -76,6 +76,23 @@ export interface PublicButton {
   description: string | null;
 }
 
+/** Something the shop sells ready-made beside its garments: a tie, a pocket square, cufflinks. */
+export interface PublicAccessory {
+  id: string;
+  name: string;
+  /** TIE, BOW_TIE, POCKET_SQUARE, CUFFLINKS, BELT, BRACES, SOCKS, SCARF or OTHER. */
+  category: string;
+  categoryLabel: string;
+  brand: string | null;
+  material: string | null;
+  colourName: string | null;
+  /** The price of one. */
+  price: number;
+  imageUrl: string | null;
+  thumbUrl: string | null;
+  description: string | null;
+}
+
 /** The shop's making charge (canvas included) and the cloth a regular size takes, for one garment and construction. */
 export interface PublicMakingPrice {
   id: string;
@@ -123,6 +140,8 @@ export interface PublicCatalogue {
   making?: PublicMakingPrice[];
   trims?: PublicTrim[];
   measurements?: PublicMeasurement[];
+  /** Missing from older servers; treated as none. */
+  accessories?: PublicAccessory[];
 }
 
 /** How long to wait before checking again when the customer comes back to the tab. */

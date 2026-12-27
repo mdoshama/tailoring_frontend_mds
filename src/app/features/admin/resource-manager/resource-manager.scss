@@ -50,14 +50,8 @@
   flex-wrap: wrap;
   margin-bottom: 16px;
 
-  input,
   select {
-    font: inherit;
-    padding: 10px 14px;
-    border: 1px solid #d2d2d7;
-    border-radius: 10px;
-    background: #fff;
-    min-width: 0;
+    width: auto;
   }
 
   input {
@@ -153,20 +147,6 @@
   }
 }
 
-.link {
-  font: inherit;
-  font-size: 14px;
-  background: none;
-  border: 0;
-  padding: 4px 0;
-  color: var(--color-link);
-  cursor: pointer;
-
-  &.link--danger {
-    color: #c0262d;
-  }
-}
-
 .rm__form {
   background: #fff;
   border-radius: 18px;
@@ -197,25 +177,6 @@
 
   &.field--full {
     grid-column: 1 / -1;
-  }
-
-  input[type='text'],
-  input[type='number'],
-  select,
-  textarea {
-    font: inherit;
-    padding: 11px 14px;
-    border: 1px solid #d2d2d7;
-    border-radius: 10px;
-    background: #fff;
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-accent);
-      outline-offset: 1px;
-    }
   }
 
   &.has-error input,

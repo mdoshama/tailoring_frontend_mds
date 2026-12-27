@@ -1,7 +1,9 @@
-# The live site. SITE_DOMAIN is the address customers type (for example shop.example.com); Caddy gets and renews
-# the HTTPS certificate for it by itself. The security headers are the same as public/_headers.
+# The live site, at two addresses. SITE_DOMAIN is the shop, the address customers type (for example
+# shop.example.com). ADMIN_DOMAIN is the staff app (for example admin.example.com). Caddy gets and renews the
+# HTTPS certificate for each by itself. The security headers are the same as public/_headers.
 
-{$SITE_DOMAIN:localhost} {
+# What both addresses share: the headers, the API and how a built app is served. The argument is the app's folder.
+(app) {
 	encode zstd gzip
 
 	header {
@@ -15,7 +17,7 @@
 		-Server
 	}
 
-	# The API, on the same address as the shop. The API itself takes photos of up to 8 MB.
+	# The API, on the same address as the app. The API itself takes photos of up to 8 MB.
 	handle /api/* {
 		request_body {
 			max_size 12MB
@@ -24,15 +26,35 @@
 	}
 
 	handle {
-		root * /srv
+		root * {args[0]}
 		# Files with a fingerprint in their name never change, so browsers may keep them for a year.
 		@fingerprinted path_regexp \-[A-Za-z0-9_-]{8}\.(js|css|woff2)$
 		header @fingerprinted Cache-Control "public, max-age=31536000, immutable"
 		# The page itself is always fetched fresh, so a new release shows at once.
 		@page path / /index.html
 		header @page Cache-Control "no-cache"
-		# Every address inside the shop (/bag, /design/jacket, /admin ...) opens the app.
+		# Every address inside the app (/bag, /design/jacket, /admin/orders ...) opens the app.
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+# The shop.
+{$SITE_DOMAIN:localhost} {
+	# The staff area has its own address. Old links and bookmarks are sent there.
+	@staff path /admin /admin/*
+	redir @staff https://{$ADMIN_DOMAIN:admin.localhost}{uri} 302
+
+	# Staff sign in and work on the staff address only, so the shop's address does not answer for the staff API.
+	handle /api/v1/admin* {
+		respond 404
+	}
+
+	import app /srv/shop
+}
+
+# The staff app.
+{$ADMIN_DOMAIN:admin.localhost} {
+	header X-Robots-Tag "noindex, nofollow"
+	import app /srv/admin
 }

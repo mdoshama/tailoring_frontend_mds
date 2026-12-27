@@ -1,28 +1,73 @@
 <header class="nav" [class.nav--open]="menuOpen()">
   <nav class="nav__inner" aria-label="Main">
-    <a class="nav__brand" routerLink="/" (click)="closeMenu()">MDs</a>
+    <a class="nav__brand" routerLink="/" (click)="closeMenu()" aria-label="MDs Bespoke Tailor, home"><b>MDs</b><span>Bespoke Tailor</span></a>
 
     <ul class="nav__links" id="nav-links">
-      @for (link of links; track link.path) {
+      <li class="nav__drop" (mouseenter)="open.set('design')" (mouseleave)="open.set('')">
+        <button type="button" class="nav__link nav__link--btn" aria-controls="nav-design" [attr.aria-expanded]="open() === 'design'" (click)="toggle('design', $event)">
+          Design
+          <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>
+        </button>
+        <div class="nav__panel" id="nav-design" [class.is-open]="open() === 'design'">
+          <p class="nav__head">Design your own</p>
+          <ul>
+            @for (s of studios; track s.path) {
+              <li><a [routerLink]="s.path" (click)="closeMenu()"><b>{{ s.label }}</b><span>{{ s.blurb }}</span></a></li>
+            }
+          </ul>
+          <p class="nav__foot">Not sure where to start? <a routerLink="/cloths" (click)="closeMenu()">Begin with the cloth</a>.</p>
+        </div>
+      </li>
+      @for (link of before; track link.path) {
         <li>
-          <a class="nav__link" [routerLink]="link.path" (click)="closeMenu()">{{ link.label }}</a>
+          <a class="nav__link" [routerLink]="link.path" routerLinkActive="is-here" (click)="closeMenu()">{{ link.label }}</a>
         </li>
       }
+      <li class="nav__drop" (mouseenter)="open.set('accessories')" (mouseleave)="open.set('')">
+        <button type="button" class="nav__link nav__link--btn" [class.is-here]="inAccessories()" aria-controls="nav-accessories" [attr.aria-expanded]="open() === 'accessories'" (click)="toggle('accessories', $event)">
+          Accessories
+          <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>
+        </button>
+        <!-- In the phone menu, Accessories is one line that opens the section's front page. -->
+        <a class="nav__link nav__menu-link" routerLink="/accessories" (click)="closeMenu()">Accessories</a>
+        <div class="nav__panel nav__panel--wide nav__panel--icons" id="nav-accessories" [class.is-open]="open() === 'accessories'">
+          <p class="nav__head">Accessories</p>
+          <ul>
+            @for (k of kinds; track k.id) {
+              <li>
+                <a [routerLink]="['/accessories', k.slug]" (click)="closeMenu()">
+                  <svg viewBox="0 0 48 48" aria-hidden="true"><path [attr.d]="k.icon" /></svg>
+                  <b>{{ k.label }}</b><span>{{ k.blurb }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+          <p class="nav__foot"><a routerLink="/accessories" (click)="closeMenu()">See all accessories</a></p>
+        </div>
+      </li>
+      @for (link of after; track link.path) {
+        <li>
+          <a class="nav__link" [routerLink]="link.path" routerLinkActive="is-here" (click)="closeMenu()">{{ link.label }}</a>
+        </li>
+      }
+      <li class="nav__only-menu">
+        <a class="nav__link" [routerLink]="customer.signedIn() ? '/account' : '/sign-in'" (click)="closeMenu()">{{ customer.signedIn() ? 'My account' : 'Sign in' }}</a>
+      </li>
     </ul>
 
     <div class="nav__actions">
-      <a class="nav__icon" routerLink="/search" aria-label="Search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <a class="nav__icon" routerLink="/cloths" aria-label="Search the cloths" (click)="closeMenu()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
       </a>
       <a class="nav__icon" [routerLink]="customer.signedIn() ? '/account' : '/sign-in'" [attr.aria-label]="customer.signedIn() ? 'My account' : 'Sign in'" (click)="closeMenu()">
         @if (customer.signedIn()) {
           <span class="nav__badge" aria-hidden="true">{{ customer.initials() }}</span>
         } @else {
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" /></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" /></svg>
         }
       </a>
-      <a class="nav__icon nav__bag" routerLink="/bag" [attr.aria-label]="bagCount() ? 'Bag, ' + bagCount() + (bagCount() === 1 ? ' garment' : ' garments') : 'Bag'" (click)="closeMenu()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+      <a class="nav__icon nav__bag" routerLink="/bag" [attr.aria-label]="bagCount() ? 'Bag, ' + bagCount() + (bagCount() === 1 ? ' item' : ' items') : 'Bag'" (click)="closeMenu()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
         @if (bagCount()) { <span class="nav__count" aria-hidden="true">{{ bagCount() }}</span> }
       </a>
       <button

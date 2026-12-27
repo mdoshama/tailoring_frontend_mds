@@ -18,6 +18,7 @@ const NAV: readonly NavGroup[] = [
     { path: '/admin/brands', label: 'Brands', icon: 'brand' },
     { path: '/admin/linings', label: 'Linings', icon: 'lining' },
     { path: '/admin/buttons', label: 'Buttons', icon: 'button' },
+    { path: '/admin/accessories', label: 'Accessories', icon: 'thread' },
   ] },
   { title: 'Pricing and fit', adminOnly: true, links: [
     { path: '/admin/prices', label: 'Prices', icon: 'price' },
@@ -25,7 +26,11 @@ const NAV: readonly NavGroup[] = [
     { path: '/admin/measurements', label: 'Measurements', icon: 'ruler' },
   ] },
   { title: 'Website', adminOnly: true, links: [{ path: '/admin/home', label: 'Home page', icon: 'page' }] },
-  { title: 'People', adminOnly: true, links: [{ path: '/admin/team', label: 'Team', icon: 'team' }] },
+  { title: 'People', adminOnly: true, links: [
+    { path: '/admin/customers', label: 'Customers', icon: 'user' },
+    { path: '/admin/workers', label: 'Workers', icon: 'team' },
+    { path: '/admin/team', label: 'Staff sign-ins', icon: 'user' },
+  ] },
 ];
 
 /** The staff area's frame: a side menu that shows each person only what their role may use. */

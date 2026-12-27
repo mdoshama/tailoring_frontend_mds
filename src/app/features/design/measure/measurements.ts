@@ -66,121 +66,84 @@ export function toMeasureDefs(list: readonly PublicMeasurement[] | undefined, ga
 }
 
 /**
- * The jacket guide used when the shop's own list cannot be loaded (and in development).
- * The same seven measurements are seeded in the database, where staff can reword them.
+ * The shop's measurements, as the owner set them. Each is one measurement of the body, known by its code:
+ * a chest is a chest whichever garment asks for it, so a customer gives it once and it is used everywhere.
+ * These lists are used when the shop's own guide cannot be loaded (and in development); the same lists are
+ * seeded in the database, where staff can reword them.
  */
-export const JACKET_MEASURES: readonly MeasureDef[] = [
-  { code: 'jacket_length', name: 'Jacket length', minCm: 55, maxCm: 100, required: true,
+const M: Record<string, MeasureDef> = {
+  jacket_length: { code: 'jacket_length', name: 'Length', minCm: 55, maxCm: 100, required: true,
     instructions: 'Stand straight and look ahead. Measure down the centre of your back, from the bone at the base of your neck to where you want the jacket to end. A classic jacket ends where your seat begins to curve under.',
     tip: 'Ask someone to help: looking down changes the result.' },
-  { code: 'chest', name: 'Chest', minCm: 70, maxCm: 170, required: true,
+  chest: { code: 'chest', name: 'Chest', minCm: 70, maxCm: 170, required: true,
     instructions: 'Wrap the tape under your arms and around the fullest part of your chest, over the shoulder blades. Keep it level all the way round and snug, not tight.',
     tip: 'Breathe normally with your arms relaxed at your sides.' },
-  { code: 'waist', name: 'Waist', minCm: 55, maxCm: 170, required: true,
+  waist: { code: 'waist', name: 'Waist', minCm: 55, maxCm: 170, required: true,
     instructions: 'Measure around your natural waist, level with your navel. Keep the tape level and leave room for one finger behind it.',
     tip: 'Stand relaxed. Do not hold your stomach in.' },
-  { code: 'hip', name: 'Hip', minCm: 70, maxCm: 170, required: true,
+  hip: { code: 'hip', name: 'Hip', minCm: 70, maxCm: 170, required: true,
     instructions: 'Stand with your feet together. Measure around the fullest part of your seat, keeping the tape level.',
     tip: 'Empty your pockets first.' },
-  { code: 'shoulder', name: 'Shoulder', minCm: 34, maxCm: 62, required: true,
+  shoulder: { code: 'shoulder', name: 'Shoulder', minCm: 34, maxCm: 62, required: true,
     instructions: 'Measure across your back from the bony point of one shoulder to the bony point of the other, letting the tape follow the curve of your upper back.',
     tip: 'This one needs a helper to be accurate.' },
-  { code: 'sleeve_length', name: 'Sleeve length', minCm: 45, maxCm: 80, required: true,
+  sleeve_length: { code: 'sleeve_length', name: 'Sleeve length', minCm: 45, maxCm: 80, required: true,
     instructions: 'Let your arm hang relaxed with a slight bend. Measure from the bony point of your shoulder, down the outside of your arm, to your wrist bone.',
     tip: 'Measure the arm you write with.' },
-  { code: 'neck', name: 'Neck', minCm: 30, maxCm: 55, required: true,
-    instructions: 'Measure around the base of your neck, where a shirt collar sits. Keep one finger between the tape and your neck.' },
-];
-
-/**
- * The shirt guide used when the shop's own list cannot be loaded (and in development).
- * The same nine measurements are seeded in the database, where staff can reword them.
- */
-export const SHIRT_MEASURES: readonly MeasureDef[] = [
-  { code: 'neck', name: 'Neck', minCm: 30, maxCm: 55, required: true,
+  half_back: { code: 'half_back', name: 'Half back', minCm: 14, maxCm: 32, required: true,
+    instructions: 'Measure straight across your back from the centre of your spine to the back of your arm, where the sleeve of a jacket is sewn on. Take it about a hand’s width below the base of your neck, with your arms relaxed at your sides.',
+    tip: 'This one needs a helper. It is half the width of your back, usually between 18 and 24 cm (7 to 9.5 in).' },
+  neck: { code: 'neck', name: 'Neck', minCm: 30, maxCm: 55, required: true,
     instructions: 'Measure around the base of your neck, where a shirt collar sits. Keep one finger between the tape and your neck.',
     tip: 'Do not add anything for comfort: your tailor allows for it.' },
-  { code: 'chest', name: 'Chest', minCm: 70, maxCm: 170, required: true,
-    instructions: 'Wrap the tape under your arms and around the fullest part of your chest, over the shoulder blades. Keep it level all the way round and snug, not tight.',
-    tip: 'Breathe normally with your arms relaxed at your sides.' },
-  { code: 'waist', name: 'Waist', minCm: 55, maxCm: 170, required: true,
-    instructions: 'Measure around the fullest part of your stomach, usually level with your navel. Keep the tape level and snug, not tight.',
-    tip: 'Stand relaxed. Do not hold your stomach in.' },
-  { code: 'hip', name: 'Hips', minCm: 70, maxCm: 170, required: true,
-    instructions: 'Stand with your feet together. Measure around the fullest part of your seat, keeping the tape level.',
-    tip: 'Empty your pockets first.' },
-  { code: 'shoulder', name: 'Shoulder', minCm: 34, maxCm: 62, required: true,
-    instructions: 'Measure across your back from the bony point of one shoulder to the bony point of the other, letting the tape follow the curve of your upper back.',
-    tip: 'This one needs a helper to be accurate.' },
-  { code: 'sleeve_length', name: 'Sleeve length', minCm: 45, maxCm: 80, required: true,
-    instructions: 'Let your arm hang relaxed with a slight bend. Measure from the bony point of your shoulder, down the outside of your arm, to where you want the cuff to end: about where your thumb joins your wrist.',
-    tip: 'Measure the arm you write with. For a short-sleeved shirt your tailor works the sleeve out from this.' },
-  { code: 'bicep', name: 'Bicep', minCm: 20, maxCm: 60, required: true,
-    instructions: 'Let your arm hang relaxed. Measure around the fullest part of your upper arm.',
-    tip: 'Do not flex.' },
-  { code: 'wrist', name: 'Wrist', minCm: 12, maxCm: 26, required: true,
-    instructions: 'Measure around your wrist, over the wrist bone. Keep the tape snug.',
-    tip: 'If you wear a large watch, tell your tailor in the note so that cuff is cut with room for it.' },
-  { code: 'shirt_length', name: 'Shirt length', minCm: 55, maxCm: 105, required: true,
-    instructions: 'Stand straight and look ahead. Measure down the centre of your back, from the bone at the base of your neck to where you want the shirt to end. A shirt worn tucked in ends at the bottom of your seat.',
-    tip: 'Ask someone to help: looking down changes the result.' },
-];
-
-/**
- * The trouser guide used when the shop's own list cannot be loaded (and in development).
- * The same eight measurements are seeded in the database, where staff can reword them.
- */
-export const TROUSER_MEASURES: readonly MeasureDef[] = [
-  { code: 'trouser_waist', name: 'Waist', minCm: 55, maxCm: 170, required: true,
+  trouser_length: { code: 'trouser_length', name: 'Length', minCm: 70, maxCm: 135, required: true,
+    instructions: 'Stand straight in the shoes you will wear. Measure down the outside of your leg, from where the top of your trousers will sit to where you want them to end.',
+    tip: 'Ask someone to help: bending to look changes the result.' },
+  trouser_waist: { code: 'trouser_waist', name: 'Waist', minCm: 55, maxCm: 170, required: true,
     instructions: 'Measure around your body where you want the top of your trousers to sit: on your hip bones for a mid rise, level with your navel for a high rise. Keep the tape level and snug, not tight.',
     tip: 'Stand relaxed. Do not hold your stomach in, and do not measure over a belt.' },
-  { code: 'seat', name: 'Seat', minCm: 70, maxCm: 170, required: true,
-    instructions: 'Stand with your feet together. Measure around the fullest part of your seat, keeping the tape level.',
-    tip: 'Empty your pockets first.' },
-  { code: 'thigh', name: 'Thigh', minCm: 35, maxCm: 100, required: true,
+  thigh: { code: 'thigh', name: 'Thigh', minCm: 35, maxCm: 100, required: true,
     instructions: 'Measure around the fullest part of one thigh, just below where your legs meet. Keep the tape level and close, with room for one finger.',
     tip: 'Stand with your weight on both feet.' },
-  { code: 'knee', name: 'Knee', minCm: 28, maxCm: 70, required: true,
+  knee: { code: 'knee', name: 'Knee', minCm: 28, maxCm: 70, required: true,
     instructions: 'Measure around your knee, over the kneecap, with your leg straight.',
     tip: 'Your tailor adds the room the cut needs: give the measurement of your leg.' },
-  { code: 'leg_opening', name: 'Trouser bottom', minCm: 28, maxCm: 70, required: false,
-    instructions: 'If you know how wide you like the bottom of your trousers, lay a pair you like flat, measure straight across the hem and double it. Leave this empty and your tailor sets it from the fit you chose.',
+  leg_opening: { code: 'leg_opening', name: 'Bottom', minCm: 28, maxCm: 70, required: true,
+    instructions: 'Lay a pair of trousers you like flat, measure straight across the bottom of one leg and double it. This is how wide the trousers are at the hem.',
     tip: 'Most tailored trousers are between 36 and 44 cm (14 to 17 in) round the bottom.' },
-  { code: 'rise', name: 'Rise', minCm: 45, maxCm: 110, required: true,
+  rise: { code: 'rise', name: 'Crotch', minCm: 45, maxCm: 110, required: true,
     instructions: 'Hold the tape at the front where the top of your trousers will sit, pass it between your legs, and bring it up to the same height at the back. Keep it close, not tight.',
-    tip: 'This decides how high the trousers sit and how they feel when you sit down.' },
-  { code: 'inseam', name: 'Inside leg', minCm: 55, maxCm: 105, required: true,
-    instructions: 'Stand straight without shoes. Measure down the inside of your leg, from the very top of the leg to the floor.',
-    tip: 'Ask someone to help, and tell your tailor in the note how long you like your trousers on the shoe.' },
-  { code: 'outseam', name: 'Outside leg', minCm: 80, maxCm: 135, required: true,
-    instructions: 'Stand straight without shoes. Measure down the outside of your leg, from where the top of your trousers will sit to the floor.',
-    tip: 'Ask someone to help: bending to look changes the result.' },
-];
-
-/** The measurement a waistcoat adds to the body measurements: how long it is at the front. */
-const WAISTCOAT_LENGTH: MeasureDef = {
-  code: 'waistcoat_length', name: 'Waistcoat length', minCm: 45, maxCm: 85, required: true,
-  instructions: 'Measure from the side of your neck, where a shirt collar sits on your shoulder, straight down the front to where you want the waistcoat to end. It must cover the waistband of your trousers: about 3 cm below the top of them.',
-  tip: 'Wear the trousers you will wear with it, at the height you wear them.',
+    tip: 'This decides how the trousers sit and how they feel when you sit down.' },
+  waistcoat_length: { code: 'waistcoat_length', name: 'Length', minCm: 45, maxCm: 85, required: true,
+    instructions: 'Measure from the side of your neck, where a shirt collar sits on your shoulder, straight down the front to where you want the waistcoat to end. It must cover the waistband of your trousers: about 3 cm below the top of them.',
+    tip: 'Wear the trousers you will wear with it, at the height you wear them.' },
 };
-const only = (list: readonly MeasureDef[], ...codes: string[]) => codes.map((c) => list.find((d) => d.code === c) as MeasureDef);
+const pick = (...codes: string[]): MeasureDef[] => codes.map((c) => M[c]);
+const named = (code: string, name: string): MeasureDef => ({ ...M[code], name });
 
-/**
- * The waistcoat guide used when the shop's own list cannot be loaded (and in development).
- * The same three measurements are seeded in the database, where staff can reword them.
- */
-export const WAISTCOAT_MEASURES: readonly MeasureDef[] = [...only(JACKET_MEASURES, 'chest', 'waist'), WAISTCOAT_LENGTH];
+/** A jacket: length, chest, waist, hip, shoulder, sleeve length, half back, neck. */
+export const JACKET_MEASURES: readonly MeasureDef[] = pick('jacket_length', 'chest', 'waist', 'hip', 'shoulder', 'sleeve_length', 'half_back', 'neck');
 
-/**
- * A suit is measured as a jacket and as trousers. The trousers' seat is the jacket's hip, so it is asked once.
- * Seeded in the database for Suit and Three-piece suit, where staff can reword them.
- */
+/** A shirt is measured exactly as a jacket, so a shirt ordered with a suit needs nothing more. */
+export const SHIRT_MEASURES: readonly MeasureDef[] = JACKET_MEASURES;
+
+/** Trousers: length, waist, hip, thigh, knee, bottom, crotch. */
+export const TROUSER_MEASURES: readonly MeasureDef[] = pick('trouser_length', 'trouser_waist', 'hip', 'thigh', 'knee', 'leg_opening', 'rise');
+
+/** A waistcoat: its length, and the jacket's body measurements (it has no sleeve and no jacket length). */
+export const WAISTCOAT_MEASURES: readonly MeasureDef[] = pick('waistcoat_length', 'chest', 'waist', 'hip', 'shoulder', 'half_back', 'neck');
+
+/** A suit is the jacket's and the trousers' together. The hip is one measurement, so it is asked once. */
 export const SUIT_MEASURES: readonly MeasureDef[] = [
-  ...JACKET_MEASURES,
-  // "Trouser waist", so it is not taken for the jacket's waist.
-  ...only(TROUSER_MEASURES, 'trouser_waist', 'thigh', 'knee', 'leg_opening', 'rise', 'inseam', 'outseam').map((d) => (d.code === 'trouser_waist' ? { ...d, name: 'Trouser waist' } : d)),
+  named('jacket_length', 'Jacket length'), ...pick('chest', 'waist', 'hip', 'shoulder', 'sleeve_length', 'half_back', 'neck'),
+  named('trouser_length', 'Trouser length'), named('trouser_waist', 'Trouser waist'), ...pick('thigh', 'knee'), named('leg_opening', 'Trouser bottom'), M['rise'],
 ];
-export const THREE_PIECE_MEASURES: readonly MeasureDef[] = [...SUIT_MEASURES, WAISTCOAT_LENGTH];
+export const THREE_PIECE_MEASURES: readonly MeasureDef[] = [...SUIT_MEASURES, named('waistcoat_length', 'Waistcoat length')];
+
+/** The built-in guide for each garment, by the name the server gives it. */
+export const BUILT_IN_MEASURES: Record<string, readonly MeasureDef[]> = {
+  JACKET: JACKET_MEASURES, SHIRT: SHIRT_MEASURES, TROUSER: TROUSER_MEASURES, WAISTCOAT: WAISTCOAT_MEASURES, SUIT: SUIT_MEASURES, THREE_PIECE: THREE_PIECE_MEASURES,
+};
 
 // ---------- height and weight ----------
 
@@ -222,6 +185,16 @@ export function weightError(m: MeasureDraft): string | null {
     return null;
   }
   return m.unit === 'in' ? 'Enter your weight in pounds, for example 180.' : 'Enter your weight in kilograms, for example 82.';
+}
+
+/**
+ * Nothing typed is wrong: every box is either empty or passes the shop's checks. A garment may go to the bag with
+ * boxes still empty; the order is not placed until they are filled.
+ */
+export function nothingWrong(m: MeasureDraft, defs: readonly MeasureDef[]): boolean {
+  const typed = (key: string) => (m.entered[key] ?? '').trim() !== '';
+  return (!typed(HEIGHT) || heightCm(m) !== null) && (!typed(WEIGHT) || weightKg(m) !== null)
+    && defs.every((d) => !typed(d.code) || measureError(d, m.entered[d.code], m.unit) === null);
 }
 
 /** Height and weight are asked for with a customer's own measurements; at a fitting the tailor takes them. */

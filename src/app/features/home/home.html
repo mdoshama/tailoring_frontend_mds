@@ -152,6 +152,25 @@
   </ul>
 </section>
 
+<!-- Accessories: one card for each kind, each opening the kind's own page -->
+<section class="shelf" aria-labelledby="acc-title">
+  <div class="shelf__header">
+    <h2 class="shelf__title" id="acc-title">Finish the look.</h2>
+    <a class="shelf__link" routerLink="/accessories">All accessories ›</a>
+  </div>
+  <ul class="shelf__scroller" aria-label="Kinds of accessory">
+    @for (k of accessoryKinds; track k.id) {
+      <li class="acc-card">
+        <a [routerLink]="['/accessories', k.slug]">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path [attr.d]="k.icon" /></svg>
+          <h3>{{ k.label }}</h3>
+          <p>{{ k.blurb }}</p>
+        </a>
+      </li>
+    }
+  </ul>
+</section>
+
 <!-- Why MDs -->
 <section class="shelf shelf--alt" aria-labelledby="why-title">
   <div class="shelf__header">

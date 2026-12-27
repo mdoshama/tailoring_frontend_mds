@@ -1,7 +1,9 @@
+import { Worker, WorkerLoad } from './workshop';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Order, OrderContact, OrderPayment, OrderStatus, OrderSummary, PaymentStatus, StaffRef } from '../../core/api/order.service';
+import { Order, OrderContact, OrderPayment, OrderStatus, OrderSummary, PaymentStatus, WorkStage } from '../../core/api/order.service';
+import { CustomerRecord, RecordFigures } from '../../core/api/customer-record';
 import { apiUrl } from '../../core/http/api';
 import { StaffRole } from './admin-auth.service';
 
@@ -27,21 +29,26 @@ export interface OrderPage { items: DeskOrderSummary[]; total: number; page: num
 
 export interface OrderFilter {
   status?: OrderStatus | '';
-  /** "me", "none" or empty for everyone's orders. */
-  assigned?: string;
+  /** A worker's id, "none" for orders with a garment nobody is making, or empty for every order. */
+  worker?: string;
   q?: string;
   page?: number;
 }
 
 export interface Dashboard {
   counts: { status: OrderStatus; count: number }[];
-  unassigned: number;
-  mine: number;
   placedThisWeek: number;
   /** Value of orders not yet delivered. Admins only; null for everyone else. */
   openValue: number | null;
-  waiting: DeskOrderSummary[];
-  myOrders: DeskOrderSummary[];
+  /** Garments in the orders being made that nobody is making yet. */
+  garmentsToAssign: number;
+  /** Garments with a worker that are not finished. */
+  garmentsInWork: number;
+  workers: WorkerLoad[];
+  /** Orders with a garment waiting for a worker, oldest first. */
+  toAssign: DeskOrderSummary[];
+  /** The orders longest in the workshop. */
+  making: DeskOrderSummary[];
   recent: DeskOrderSummary[];
 }
 
@@ -55,7 +62,21 @@ export interface StaffMember {
   createdAt: string;
 }
 
-/** Staff-side calls for the order desk, the home page and the team. The server checks the role on every one. */
+/** One line of the customer list. Admins only. */
+export interface CustomerRow {
+  id: string;
+  email: string;
+  fullName: string | null;
+  phone: string | null;
+  enabled: boolean;
+  joinedAt: string;
+  lastLoginAt: string | null;
+  figures: RecordFigures;
+}
+
+export interface CustomerPage { items: CustomerRow[]; total: number; page: number; size: number }
+
+/** Staff-side calls for the order desk, the home page, the customers and the team. The server checks the role on every one. */
 @Injectable({ providedIn: 'root' })
 export class AdminDesk {
   private readonly http = inject(HttpClient);
@@ -67,7 +88,7 @@ export class AdminDesk {
   orders(filter: OrderFilter): Promise<OrderPage> {
     const params: Record<string, string> = { page: String(filter.page ?? 0), size: '25' };
     if (filter.status) params['status'] = filter.status;
-    if (filter.assigned) params['assigned'] = filter.assigned;
+    if (filter.worker) params['worker'] = filter.worker;
     if (filter.q?.trim()) params['q'] = filter.q.trim();
     return firstValueFrom(this.http.get<OrderPage>(apiUrl('/admin/orders'), { params }));
   }
@@ -84,8 +105,30 @@ export class AdminDesk {
     return firstValueFrom(this.http.post<DeskOrder>(this.orderUrl(id, '/notes'), { message: message.trim() }));
   }
 
-  assign(id: string, staffId: string | null): Promise<DeskOrder> {
-    return firstValueFrom(this.http.put<DeskOrder>(this.orderUrl(id, '/assignee'), { staffId }));
+  // ---------- the workshop: workers, who makes each garment, how far it has come ----------
+
+  workers(): Promise<Worker[]> {
+    return firstValueFrom(this.http.get<Worker[]>(apiUrl('/admin/orders/workers')));
+  }
+
+  /** Admins only. */
+  addWorker(name: string): Promise<Worker> {
+    return firstValueFrom(this.http.post<Worker>(apiUrl('/admin/orders/workers'), { name: name.trim() }));
+  }
+
+  /** Admins only. */
+  changeWorker(id: string, name: string, active: boolean): Promise<Worker> {
+    return firstValueFrom(this.http.put<Worker>(apiUrl(`/admin/orders/workers/${encodeURIComponent(id)}`), { name: name.trim(), active }));
+  }
+
+  /** Gives one garment of an order to a worker, or to nobody. Admins only. */
+  give(orderId: string, itemId: string, workerId: string | null): Promise<DeskOrder> {
+    return firstValueFrom(this.http.put<DeskOrder>(this.orderUrl(orderId, `/items/${encodeURIComponent(itemId)}/worker`), { workerId }));
+  }
+
+  /** Records how far one garment has come. When the last one is done the order becomes ready. */
+  setStage(orderId: string, itemId: string, stage: WorkStage): Promise<DeskOrder> {
+    return firstValueFrom(this.http.put<DeskOrder>(this.orderUrl(orderId, `/items/${encodeURIComponent(itemId)}/stage`), { stage }));
   }
 
   /** Returns the whole payment to the customer. Admins only. */
@@ -98,8 +141,16 @@ export class AdminDesk {
     return firstValueFrom(this.http.post<DeskOrder>(this.orderUrl(id, '/cash-received'), {}));
   }
 
-  assignees(): Promise<StaffRef[]> {
-    return firstValueFrom(this.http.get<StaffRef[]>(apiUrl('/admin/orders/assignees')));
+  /** The shop's customers, newest account first, with a search over email, name and phone. Admins only. */
+  customers(q: string, page: number): Promise<CustomerPage> {
+    const params: Record<string, string> = { page: String(page), size: '25' };
+    if (q.trim()) params['q'] = q.trim();
+    return firstValueFrom(this.http.get<CustomerPage>(apiUrl('/admin/customers'), { params }));
+  }
+
+  /** One customer's record: figures, orders, measurements and addresses. Admins only. */
+  customer(id: string): Promise<CustomerRecord> {
+    return firstValueFrom(this.http.get<CustomerRecord>(apiUrl(`/admin/customers/${encodeURIComponent(id)}`)));
   }
 
   team(): Promise<StaffMember[]> {

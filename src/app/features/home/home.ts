@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CatalogueService } from '../../core/api/catalogue.service';
+import { ACCESSORY_KINDS } from '../../core/config/accessory-kinds';
 import { HomeLayout, HomeSection, HomeService } from '../../core/api/home.service';
 import { SITE_INFO } from '../../core/config/site-info';
 import { Reveal } from '../../shared/reveal/reveal';
@@ -108,6 +109,8 @@ export function toBlocks(sections: readonly Section[]): Block[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
+  /** The accessories strip: one card for each kind. */
+  protected readonly accessoryKinds = ACCESSORY_KINDS;
   private readonly catalogue = inject(CatalogueService);
   private readonly home = inject(HomeService);
 

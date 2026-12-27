@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { CatalogueService } from '../../../core/api/catalogue.service';
 import { RouterLink } from '@angular/router';
-import { ORDER_STATUS_LABEL, Order, OrderEvent, OrderItem, OrderStatus, StaffRef, paymentLabel, percent } from '../../../core/api/order.service';
+import { ORDER_STATUS_LABEL, Order, OrderEvent, OrderItem, OrderStatus, WorkStage, paymentLabel, percent } from '../../../core/api/order.service';
 import { usd } from '../../../core/config/money';
 import { ApiProblem } from '../../../core/http/api';
 import { fromCm } from '../../design/measure/measurements';
@@ -10,12 +10,13 @@ import { GarmentPicture } from '../../design/stage/garment-picture';
 import { OrderPicture, orderPictures } from '../../../shared/order-picture/order-picture';
 import { downloadReceipt, receiptTitle } from '../../../shared/receipt/receipt-pdf';
 import { AdminAuthService } from '../admin-auth.service';
+import { WORK_STAGES, WORK_STAGE_LABEL, WORK_STAGE_TONE, Worker } from '../workshop';
 import { AdminDesk, DeskOrder } from '../admin-desk.service';
 import { hasSizeAllowance, splitOptions } from './cutting-list';
 
 /** What staff call each step when moving an order on. */
 const ACTION: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'Not placed yet', SUBMITTED: 'Awaiting tailor', CONFIRMED: 'Confirm order', IN_PRODUCTION: 'Start making', READY: 'Mark ready',
+  PENDING_PAYMENT: 'Not placed yet', SUBMITTED: 'Awaiting tailor', CONFIRMED: 'Confirm order', IN_PRODUCTION: 'Start making', READY: 'Mark the whole order ready',
   DELIVERED: 'Mark delivered', CANCELLED: 'Cancel order',
 };
 
@@ -40,7 +41,11 @@ export class AdminOrder {
   private readonly catalogue = inject(CatalogueService);
 
   protected readonly order = signal<DeskOrder | null>(null);
-  protected readonly team = signal<StaffRef[]>([]);
+  /** The workshop's workers, for the garment cards. */
+  protected readonly workers = signal<Worker[]>([]);
+  protected readonly stages = WORK_STAGES;
+  protected readonly stageLabel = WORK_STAGE_LABEL;
+  protected readonly stageTone = WORK_STAGE_TONE;
   protected readonly note = signal('');
   protected readonly busy = signal(false);
   protected readonly makingPdf = signal(false);
@@ -60,10 +65,7 @@ export class AdminOrder {
       this.missing.set(false);
       this.desk.order(id).then((o) => this.order.set(o)).catch(() => this.missing.set(true));
     });
-    // The list of people an order can be given to is only needed by admins.
-    if (this.auth.isAdmin()) {
-      this.desk.assignees().then((t) => this.team.set(t)).catch(() => this.team.set([]));
-    }
+    this.desk.workers().then((w) => this.workers.set(w)).catch(() => this.workers.set([]));
   }
 
   /** Moves the order on; whatever is in the note box is saved with the move. */
@@ -81,8 +83,38 @@ export class AdminOrder {
     }
   }
 
-  protected assign(staffId: string): void {
-    void this.run((id) => this.desk.assign(id, staffId || null), false);
+  /** Gives one garment to a worker (admins and managers). An order can be split: each garment has its own worker. */
+  protected give(item: OrderItem, workerId: string): void {
+    void this.run((id) => this.desk.give(id, item.id, workerId || null), false);
+  }
+
+  /** Gives every garment that has no worker yet to one worker, one after another. */
+  protected async giveRest(workerId: string): Promise<void> {
+    for (const item of this.order()?.items ?? []) {
+      if (workerId && item.garment !== 'ACCESSORY' && !item.workerId) {
+        await this.run((id) => this.desk.give(id, item.id, workerId), false);
+      }
+    }
+  }
+
+  /** Records how far a garment has come. When the last garment is done the order becomes ready by itself. */
+  protected setStage(item: OrderItem, stage: WorkStage): void {
+    if (stage !== (item.workStage ?? 'NOT_STARTED')) {
+      void this.run((id) => this.desk.setStage(id, item.id, stage), false);
+    }
+  }
+
+  protected workerName(item: OrderItem): string {
+    return item.workerId ? this.workers().find((w) => w.id === item.workerId)?.name ?? 'Former worker' : '';
+  }
+
+  /** Work is given out and recorded while the order is being made, and corrected while it is ready. */
+  protected workable(o: DeskOrder): boolean {
+    return o.status === 'IN_PRODUCTION' || o.status === 'READY' || o.status === 'SUBMITTED' || o.status === 'CONFIRMED';
+  }
+
+  protected waiting(o: DeskOrder): number {
+    return o.items.filter((i) => i.garment !== 'ACCESSORY' && !i.workerId).length;
   }
 
   /** Returns the whole payment to the customer's card. Asks once more first: it cannot be undone. */
@@ -105,13 +137,6 @@ export class AdminOrder {
 
   protected payLabel(o: DeskOrder): string {
     return o.status === 'PENDING_PAYMENT' || !o.payment ? 'Not placed yet' : paymentLabel(o.payment.status, o.payment.method);
-  }
-
-  protected take(): void {
-    const me = this.auth.profile()?.id;
-    if (me) {
-      void this.run((id) => this.desk.assign(id, me), false);
-    }
   }
 
   /** The order's choices as the workshop reads them: what to fetch and cut first, then the design. */
@@ -142,7 +167,7 @@ export class AdminOrder {
       for (const item of order.items) {
         pictures.push(await orderPictures(item, this.catalogue));
       }
-      const bytes = await jobSheetPdf(order, pictures);
+      const bytes = await jobSheetPdf(order, pictures, new Map(this.workers().map((w) => [w.id, w.name])));
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
@@ -173,7 +198,11 @@ export class AdminOrder {
     this.makingPdf.set(true);
     this.error.set('');
     try {
-      await downloadReceipt(order as Order);
+      const pictures: GarmentPicture[][] = [];
+      for (const item of order.items) {
+        pictures.push(await orderPictures(item, this.catalogue).catch(() => []));
+      }
+      await downloadReceipt(order as Order, pictures);
     } catch {
       this.error.set('The PDF could not be made. Reload the page and try again.');
     } finally {

@@ -26,15 +26,16 @@ export function priceWaistcoat(d: WaistcoatDesign, o: WaistcoatOptions): Quote {
   } else if (rule) {
     lines.push({ label: clothLabel(rule), amount: lengthCost(cloth.pricePerMetre, rule.clothMetres) });
   }
-  // Lining and buttons are only missing when the shop offers some and the chosen one has no price.
+  // Lining and buttons left unchosen are matched to the cloth at no charge: no line, and nothing missing.
+  // A price is only missing when one was chosen and the shop has not priced it.
   if (lining?.pricePerMetre !== undefined && rule) {
     lines.push({ label: `Lining, ${rule.liningMetres} m`, amount: lengthCost(lining.pricePerMetre, rule.liningMetres) });
-  } else if (o.linings.length && lining?.pricePerMetre === undefined) {
+  } else if (d.lining && o.linings.length && lining?.pricePerMetre === undefined) {
     missing.push('lining price');
   }
   if (buttons?.pricePerSet !== undefined) {
     lines.push({ label: 'Buttons', amount: buttons.pricePerSet });
-  } else if (o.buttons.length) {
+  } else if (d.buttons && o.buttons.length) {
     missing.push('button price');
   }
   if (rule) {

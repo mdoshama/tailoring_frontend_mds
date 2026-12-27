@@ -365,7 +365,7 @@ export const PRESETS: readonly { name: string; design: Partial<JacketDesign> }[]
 
 /**
  * Lining and buttons are never chosen for the customer either. Until they choose, each is drawn in the colour
- * of the cloth, so the design shows nothing they did not ask for. A chosen one that has left the collection
+ * of the cloth, and that is what the workshop makes: matched to the cloth. A chosen one that has left the collection
  * finds nothing, and the caller draws its own neutral stand-in.
  */
 export function liningToDraw(linings: readonly Lining[], id: string, cloth: Cloth): Lining | undefined {

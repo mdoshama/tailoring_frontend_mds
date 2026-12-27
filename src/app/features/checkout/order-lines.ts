@@ -4,13 +4,50 @@ import { usd } from '../../core/config/money';
 /** The choices that say what a garment is at a glance, in the order they are read. */
 const GLANCE: readonly string[] = ['fabric', 'construction', 'lining', 'buttons', 'quantity'];
 
+const ACCESSORY_GLANCE: readonly string[] = ['category', 'brand', 'colour', 'quantity'];
+
 /** A garment in a few words for the bag and the checkout: its cloth, construction, lining and buttons, and how it is measured. */
 export function glance(item: OrderItem): { name: string; value: string }[] {
+  if (item.garment === 'ACCESSORY') {
+    // Bought ready-made: what it is and how many. Nothing is measured.
+    return ACCESSORY_GLANCE.map((key) => item.options.find((o) => o.key === key))
+      .filter((o): o is OrderItem['options'][number] => !!o)
+      .map((o) => ({ name: o.name, value: o.label }));
+  }
   const rows = GLANCE.map((key) => item.options.find((o) => o.key === key))
     .filter((o): o is OrderItem['options'][number] => !!o)
     .map((o) => ({ name: o.name, value: o.label }));
-  rows.push({ name: 'Measurements', value: item.measurementMode === 'FITTING' ? 'Taken at a fitting' : `Your own (${item.measurements.length})` });
+  rows.push({ name: 'Measurements', value: item.measurementMode === 'FITTING' ? 'Not added yet' : `Your own (${item.measurements.length})` });
   return rows;
+}
+
+/** The finishing choices that belong to no step of the studio. */
+const FINISHING: readonly string[] = ['piping', 'thread', 'monogram', 'monoThread'];
+
+export interface DesignSection { title: string; rows: { name: string; value: string }[] }
+
+/**
+ * Everything on a garment beyond the glance, in short groups a customer can scan: the studio's own steps first
+ * ("Lapels: Width" is "Width" under "Lapels"), then the finishing, then what is left (cloth to cut, height, weight).
+ */
+export function designSections(item: Pick<OrderItem, 'options'> & { garment?: string }): DesignSection[] {
+  const sections: DesignSection[] = [];
+  const add = (title: string, name: string, value: string) => {
+    let section = sections.find((s) => s.title === title);
+    if (!section) {
+      sections.push((section = { title, rows: [] }));
+    }
+    section.rows.push({ name, value });
+  };
+  if (item.garment === 'ACCESSORY') {
+    return [];
+  }
+  const rest = item.options.filter((o) => !GLANCE.includes(o.key));
+  const stepOf = (name: string) => name.indexOf(': ');
+  rest.filter((o) => stepOf(o.name) > 0).forEach((o) => add(o.name.slice(0, stepOf(o.name)), o.name.slice(stepOf(o.name) + 2), o.label));
+  rest.filter((o) => stepOf(o.name) <= 0 && FINISHING.includes(o.key)).forEach((o) => add('Finishing', o.name, o.label));
+  rest.filter((o) => stepOf(o.name) <= 0 && !FINISHING.includes(o.key)).forEach((o) => add('More', o.name, o.label));
+  return sections;
 }
 
 export interface TotalLine { label: string; value: string; total?: boolean }

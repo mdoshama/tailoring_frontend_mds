@@ -55,3 +55,6 @@
 .bill__garment { color: var(--color-text) !important; font-weight: 600; }
 .row--item { margin-top: 14px; gap: 6px 20px; }
 .link--danger { color: #b3261e; }
+
+// A garment's own bill sits under its details, beside the picture.
+.bill--item { margin-top: 14px; }

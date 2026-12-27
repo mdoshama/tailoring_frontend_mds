@@ -1,0 +1,145 @@
+<section class="pf">
+  <!-- Who this is -->
+  <header class="pf__head">
+    <span class="pf__avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="pf__who">
+      <p class="eyebrow">My account</p>
+      <h1>{{ auth.profile()?.fullName || 'Welcome' }}</h1>
+      <p class="pf__meta">
+        {{ auth.profile()?.email }}@if (auth.profile()?.phone) { · {{ auth.profile()?.phone }} }@if (record()?.joinedAt; as since) { · Customer since {{ since | date: 'MMMM y' }} }
+      </p>
+    </div>
+    <a class="btn btn--primary pf__new" routerLink="/design/suit">Design a garment</a>
+  </header>
+
+  @if (record(); as r) {
+    <!-- The figures -->
+    <ul class="pf__tiles">
+      <li><b>{{ r.figures.orders }}</b><span>{{ r.figures.orders === 1 ? 'Order' : 'Orders' }}</span></li>
+      <li><b>{{ r.figures.openOrders }}</b><span>In progress</span></li>
+      <li><b>{{ money(r.figures.orderedValue) }}</b><span>Ordered in all</span></li>
+      <li><b>{{ measured() }}<small> of {{ garments }}</small></b><span>Garments your measurements cover</span></li>
+    </ul>
+
+    <nav class="pf__tabs" role="tablist" aria-label="My account">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" [class.is-on]="open() === t.id" [attr.aria-selected]="open() === t.id" (click)="go(t.id)">
+          {{ t.label }}@if (t.id === 'orders' && placed().length) { <i>{{ placed().length }}</i> }
+        </button>
+      }
+    </nav>
+
+    @switch (open()) {
+      @case ('overview') {
+        @if (bag(); as b) {
+          <div class="pf__bag">
+            <div>
+              <h2>Waiting in your bag</h2>
+              <p>{{ b.title }} · {{ money(b.total) }}. It is saved, but not ordered until you check out.</p>
+            </div>
+            <a class="btn" routerLink="/bag">Open your bag</a>
+          </div>
+        }
+        <div class="pf__cols">
+          <div class="card">
+            <h2>Latest order</h2>
+            @if (latest(); as o) {
+              <a class="pf__latest" [routerLink]="['/account/orders', o.id]">
+                <b>{{ o.title }}</b>
+                <span>{{ o.orderNumber }} · {{ o.placedAt | date: 'longDate' }} · {{ money(o.total) }}</span>
+              </a>
+              <ol class="pf__track" aria-label="Order progress">
+                @for (s of path; track s; let i = $index) {
+                  <li [class.is-done]="i <= reached(o)" [attr.aria-current]="i === reached(o) ? 'step' : null">{{ statusLabel[s] }}</li>
+                }
+              </ol>
+              <p class="pf__more"><a class="link" [routerLink]="['/account/orders', o.id]">View this order</a>@if (placed().length > 1) { <button type="button" class="link" (click)="go('orders')">All {{ placed().length }} orders</button> }</p>
+            } @else {
+              <p>You have not ordered yet. Design a garment and your order will appear here, with its progress.</p>
+            }
+          </div>
+          <div class="card">
+            <h2>Start a new design</h2>
+            <p>Choose your cloth and every detail, and see it as you go.</p>
+            <ul class="pf__chips">
+              @for (g of studios; track g.path) { <li><a [routerLink]="g.path">{{ g.label }}</a></li> }
+            </ul>
+          </div>
+        </div>
+      }
+
+      @case ('orders') {
+        @if (placed().length) {
+          <div class="pf__filter" role="group" aria-label="Which orders">
+            @for (s of shows; track s.id) {
+              <button type="button" [class.is-on]="show() === s.id" [attr.aria-pressed]="show() === s.id" (click)="show.set(s.id)">{{ s.label }}</button>
+            }
+          </div>
+          @if (listed().length) {
+            <ul class="pf__orders">
+              @for (o of listed(); track o.id) {
+                <li>
+                  <a [routerLink]="['/account/orders', o.id]">
+                    <span class="pf__o-main"><b>{{ o.title }}</b><small>{{ o.orderNumber }} · {{ o.placedAt | date: 'mediumDate' }}</small></span>
+                    <span class="pill" [attr.data-status]="o.status">{{ statusLabel[o.status] }}</span>
+                    <span class="pf__o-pay">{{ pay(o) }}</span>
+                    <span class="pf__o-total">{{ money(o.total) }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="pf__empty">No orders here.</p>
+          }
+        } @else {
+          <div class="card">
+            <h2>No orders yet</h2>
+            <p>Every order you place is kept here, with its design, measurements, bill and progress.</p>
+            <a class="btn btn--primary" routerLink="/design/suit">Design a suit</a>
+          </div>
+        }
+      }
+
+      @case ('measurements') {
+        <app-measurement-editor [past]="r.measurements" />
+      }
+
+      @case ('addresses') {
+        <div class="card">
+          <h2>Delivery addresses</h2>
+          <p>Where your orders have been delivered. Checkout starts from the last one, and you can change it there.</p>
+          <app-address-list [addresses]="r.addresses">No address yet. You give one when you check out.</app-address-list>
+        </div>
+      }
+
+      @case ('details') {
+        <div class="pf__cols">
+          <div class="card">
+            <h2>Your details</h2>
+            <p>Your tailor uses these to reach you about fittings and orders.</p>
+            <form (submit)="save($event, name.value, phone.value)" novalidate>
+              <label>Full name
+                <input #name type="text" name="name" autocomplete="name" maxlength="120" [value]="auth.profile()?.fullName ?? ''" />
+              </label>
+              <label>Phone
+                <input #phone type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="32" [value]="auth.profile()?.phone ?? ''" />
+              </label>
+              @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+              @if (saved()) { <p class="ok" role="status">Saved.</p> }
+              <div class="row"><button class="btn btn--primary" type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save' }}</button></div>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Sign-in</h2>
+            <p>You sign in with a code sent to <b>{{ auth.profile()?.email }}</b>. There is no password to remember.</p>
+            <button class="btn btn--secondary" type="button" (click)="signOut()">Sign out</button>
+          </div>
+        </div>
+      }
+    }
+  } @else if (failed()) {
+    <div class="card"><h2>We could not load your account just now.</h2><p>Please refresh the page.</p></div>
+  } @else {
+    <ul class="pf__tiles pf__tiles--wait" aria-hidden="true"><li></li><li></li><li></li><li></li></ul>
+  }
+</section>

@@ -25,10 +25,11 @@ export function priceTrouser(d: TrouserDesign, o: TrouserOptions): Quote {
   } else if (rule) {
     lines.push({ label: clothLabel(rule), amount: lengthCost(cloth.pricePerMetre, rule.clothMetres) });
   }
-  // Buttons are only missing when the shop offers some and the chosen set has no price.
+  // Buttons left unchosen are matched to the cloth at no charge: no line, and nothing missing.
+  // A price is only missing when a set was chosen and the shop has not priced it.
   if (buttons?.pricePerSet !== undefined) {
     lines.push({ label: 'Buttons', amount: buttons.pricePerSet });
-  } else if (o.buttons.length) {
+  } else if (d.buttons && o.buttons.length) {
     missing.push('button price');
   }
   if (rule) {

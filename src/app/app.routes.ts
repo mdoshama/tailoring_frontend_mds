@@ -1,3 +1,4 @@
+import { ACCESSORY_KINDS } from './core/config/accessory-kinds';
 import { Routes } from '@angular/router';
 import { customerGuard } from './core/auth/customer.guard';
 
@@ -70,6 +71,35 @@ export const routes: Routes = [
     title: `Design — ${brand}`,
   },
   {
+    path: 'cloths',
+    loadComponent: () => import('./features/shop/cloths').then((m) => m.Cloths),
+    title: `Cloths — ${brand}`,
+  },
+  {
+    path: 'cloths/:id',
+    loadComponent: () => import('./features/shop/cloths').then((m) => m.ClothPage),
+    title: `Cloth — ${brand}`,
+  },
+  {
+    path: 'accessories',
+    loadComponent: () => import('./features/shop/accessories').then((m) => m.Accessories),
+    title: `Accessories — ${brand}`,
+  },
+  // Each kind has its own page: /accessories/ties, /accessories/cufflinks, /accessories/scarves ...
+  ...ACCESSORY_KINDS.map((kind) => ({
+    path: `accessories/${kind.slug}`,
+    loadComponent: () => import('./features/shop/accessories').then((m) => m.AccessoryKindPage),
+    data: { slug: kind.slug },
+    title: `${kind.label === 'More' ? 'More accessories' : kind.label} — ${brand}`,
+  })),
+  {
+    path: 'accessories/:id',
+    loadComponent: () => import('./features/shop/accessories').then((m) => m.AccessoryPage),
+    title: `Accessory — ${brand}`,
+  },
+  // Old links to a search page open the cloth collection, which is where searching happens.
+  { path: 'search', redirectTo: 'cloths' },
+  {
     path: 'sign-in',
     loadComponent: () => import('./features/account/sign-in').then((m) => m.SignIn),
     title: `Sign in — ${brand}`,
@@ -97,10 +127,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/account/order-detail').then((m) => m.OrderDetail),
     title: `Your order — ${brand}`,
   },
-  {
-    path: 'admin',
-    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
-  },
+  // The staff area is its own app at its own address (see admin-app.ts); the shop does not carry it.
   // Pages not built yet fall back to the home page.
   // Online booking is not built yet: send people to the atelier contact page.
   { path: 'book', redirectTo: 'contact' },

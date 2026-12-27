@@ -9,33 +9,33 @@ import { AdminAuthService, STAFF_ROLE_LABEL } from '../admin-auth.service';
     <header class="pg__head">
       <div>
         <h1>My account</h1>
-        <p>{{ auth.profile()?.displayName }} · {{ auth.profile()?.email }} · <span class="pill" [attr.data-role]="auth.profile()?.role">{{ role() }}</span></p>
+        <p>{{ auth.profile()?.displayName }} · {{ auth.profile()?.email }} · <span class="badge rounded-pill pill" [attr.data-role]="auth.profile()?.role">{{ role() }}</span></p>
       </div>
     </header>
 
-    <form class="card form" (submit)="save($event, cur.value, nw.value, again.value)" novalidate>
-      <h2 class="card__title">Change my password</h2>
+    <form class="card card-body form" (submit)="save($event, cur.value, nw.value, again.value)" novalidate>
+      <h2 class="card-title">Change my password</h2>
       <label class="field">Current password
-        <input #cur type="password" name="current-password" autocomplete="current-password" maxlength="128" />
+        <input class="form-control" #cur type="password" name="current-password" autocomplete="current-password" maxlength="128" />
       </label>
       <label class="field">New password (at least 12 characters)
-        <input #nw type="password" name="new-password" autocomplete="new-password" maxlength="128" />
+        <input class="form-control" #nw type="password" name="new-password" autocomplete="new-password" maxlength="128" />
       </label>
       <label class="field">New password again
-        <input #again type="password" name="new-password-again" autocomplete="new-password" maxlength="128" />
+        <input class="form-control" #again type="password" name="new-password-again" autocomplete="new-password" maxlength="128" />
       </label>
-      @if (error()) { <p class="msg msg--error" role="alert">{{ error() }}</p> }
-      @if (done()) { <p class="msg msg--ok" role="status">Your password is changed. You stay signed in here; every other device has been signed out.</p> }
-      <button type="submit" class="btn" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Change password' }}</button>
+      @if (error()) { <p class="msg text-danger" role="alert">{{ error() }}</p> }
+      @if (done()) { <p class="msg text-success" role="status">Your password is changed. You stay signed in here; every other device has been signed out.</p> }
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Change password' }}</button>
     </form>
-    <section class="card form">
-      <h2 class="card__title">Where I am signed in</h2>
-      <p class="soft sm">You stay signed in on a device for a week, or until you have been away from it for a day. If you used a shared or borrowed computer and did not sign out, sign it out from here.</p>
-      @if (othersDone()) { <p class="msg msg--ok" role="status">Every other device is signed out. You are still signed in here.</p> }
-      @if (othersError()) { <p class="msg msg--error" role="alert">{{ othersError() }}</p> }
-      <button type="button" class="btn btn--plain" [disabled]="busy()" (click)="signOutOthers()">Sign out of my other devices</button>
+    <section class="card card-body form">
+      <h2 class="card-title">Where I am signed in</h2>
+      <p class="text-body-secondary sm">You stay signed in on a device for a week, or until you have been away from it for a day. If you used a shared or borrowed computer and did not sign out, sign it out from here.</p>
+      @if (othersDone()) { <p class="msg text-success" role="status">Every other device is signed out. You are still signed in here.</p> }
+      @if (othersError()) { <p class="msg text-danger" role="alert">{{ othersError() }}</p> }
+      <button type="button" class="btn btn-light border" [disabled]="busy()" (click)="signOutOthers()">Sign out of my other devices</button>
     </section>
-    <p class="soft note">To change your name, email or role, ask an admin.</p>
+    <p class="text-body-secondary note">To change your name, email or role, ask an admin.</p>
   `,
   styles: `
     .form { display: grid; gap: 14px; max-width: 460px; .btn { justify-self: start; } }

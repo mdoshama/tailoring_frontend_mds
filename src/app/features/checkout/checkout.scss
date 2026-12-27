@@ -10,6 +10,12 @@ h1 { margin: 0 0 10px; font-size: 40px; line-height: 1.08; font-weight: 600; let
 .banner { margin: 0 0 24px; padding: 14px 18px; border-radius: 14px; background: #f3faf6; color: #14532d; font-size: 15px; line-height: 1.45; }
 .banner--warn { background: #fff6e0; color: #6b4a00; }
 
+// The picture is kept a little smaller here, so the delivery form is never far below it.
+.co__designs { display: grid; gap: 16px; margin-bottom: 28px; --gs-picture: 240px; }
+.co__wait { min-height: 280px; }
+.co__change { margin: 12px 0 0; }
+.item__actions { margin-top: 12px; }
+
 .card { padding: 24px; border-radius: 18px; background: var(--color-bg-alt); }
 .card h2 { margin: 0 0 14px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 .card h2 small { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--color-text-muted); }
@@ -71,3 +77,44 @@ textarea {
   .item__facts div { grid-template-columns: 100px minmax(0, 1fr); }
   .card { padding: 20px; }
 }
+
+// "Place this order?": the last look before an order that cannot be changed afterwards.
+.ask { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(6px); overflow-y: auto; }
+.ask__box { width: min(100%, 520px); padding: 28px; border-radius: 22px; background: #fff; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28); }
+.ask__box h2 { margin: 0 0 8px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.ask__lede { margin: 0 0 18px; font-size: 15px; line-height: 1.5; color: var(--color-text-muted); b { color: var(--color-text); font-weight: 600; } }
+.ask__items { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--color-bg-alt); list-style: none; font-size: 15px; }
+.ask__items li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; } }
+.ask__facts { margin: 14px 0 0; font-size: 14.5px; line-height: 1.45; }
+.ask__facts div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid #e3e3e8; }
+.ask__facts dt { color: var(--color-text-muted); }
+.ask__facts dd { margin: 0; overflow-wrap: anywhere; }
+.ask__facts .ask__total { border-bottom: 0; font-size: 19px; font-weight: 600; dt { color: var(--color-text); } dd { font-variant-numeric: tabular-nums; } }
+.ask__go { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; margin-top: 18px; }
+@media (max-width: 520px) {
+  .ask { align-items: end; padding: 0; }
+  .ask__box { width: 100%; border-radius: 22px 22px 0 0; padding: 24px 20px 28px; }
+  .ask__go { grid-template-columns: 1fr; .btn--primary { order: -1; } }
+}
+
+// Step 1 of checkout: each garment's measurements, read back to be confirmed.
+.card--ask { box-shadow: 0 0 0 2px #b3261e; }
+// A warm ask, not an error: the order waits for the customer's measurements.
+.please { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; margin: 4px 0 18px; padding: 20px; border-radius: 18px; background: #fbf6ec; color: #1d1d1f; }
+.please svg { width: 56px; height: 56px; padding: 5px; border-radius: 16px; background: #fff; fill: none; stroke: #a88a5a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.please h3 { margin: 2px 0 6px; font-size: 19px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; text-wrap: balance; }
+.please p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #5b5346; }
+.please__go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 14px !important; a:not(.btn) { font-weight: 600; } }
+@media (max-width: 520px) { .please { grid-template-columns: 1fr; } }
+.mc { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+.mc__row { padding: 16px 18px; border-radius: 14px; background: #fff; }
+.mc__row.is-none { box-shadow: inset 0 0 0 1px #f0d9a8; background: #fffaf0; }
+.mc__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 10px; b { font-size: 16px; font-weight: 600; } span { font-size: 13px; color: var(--color-text-muted); } }
+.mc__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px 14px; margin: 0 0 8px; font-size: 14px; }
+.mc__list div { display: grid; gap: 1px; padding: 8px 10px; border-radius: 10px; background: var(--color-bg-alt); }
+.mc__list dt { font-size: 12px; color: var(--color-text-muted); }
+.mc__list dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mc__say { margin: 0 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--color-text); }
+.mc__tick { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 0 0; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.mc__tick input { width: 22px; height: 22px; margin: 0; accent-color: #1d1d1f; }
+.btn--small { min-height: 40px; padding: 0 18px; font-size: 14px; }

@@ -4,7 +4,8 @@ import { Order, OrderItem, OrderService, OrderSummary, STUDIO_PATH } from '../..
 import { CustomerAuthService } from '../../core/auth/customer-auth.service';
 import { usd } from '../../core/config/money';
 import { ApiProblem } from '../../core/http/api';
-import { glance, totalLines } from '../checkout/order-lines';
+import { GarmentSummary } from '../../shared/garment-summary/garment-summary';
+import { totalLines } from '../checkout/order-lines';
 
 /** Where each studio keeps a design that has not been added to the bag yet. */
 const DRAFT_KEYS: readonly string[] = ['mds.jacket-design.v3', 'mds.suit-design.v1', 'mds.three-piece-design.v1'];
@@ -21,29 +22,24 @@ const GARMENTS: readonly { path: string; label: string }[] = [
  */
 @Component({
   selector: 'app-bag',
-  imports: [RouterLink],
+  imports: [RouterLink, GarmentSummary],
   template: `
     <section class="co">
       <p class="eyebrow">Your bag</p>
       @if (bag(); as b) {
-        <h1>{{ b.items.length === 1 ? 'One garment, ready when you are.' : b.items.length + ' garments, ready when you are.' }}</h1>
-        @if (added() === '1') { <p class="banner" role="status">Added to your bag. Add another garment, or check out when you are ready.</p> }
+        <h1>{{ counted(b) }}, ready when you are.</h1>
+        @if (added() === '1') { <p class="banner" role="status">Added to your bag. Add another garment or an accessory, or check out when you are ready.</p> }
         @else if (added() === 'changed') { <p class="banner" role="status">Your change is saved.</p> }
         @if (error()) { <p class="banner banner--warn" role="alert">{{ error() }}</p> }
 
         <div class="co__grid">
           <div class="co__main">
             @for (item of b.items; track item.id) {
-              <article class="card item">
-                <div class="item__head">
-                  <h2 class="item__title">{{ item.title }}</h2>
-                  <span class="item__price">{{ money(item.total) }}</span>
-                </div>
-                <dl class="item__facts">
-                  @for (row of facts(item); track row.name) { <div><dt>{{ row.name }}</dt><dd>{{ row.value }}</dd></div> }
-                </dl>
+              <article class="card">
+                @defer {
+                <app-garment-summary [item]="item" [price]="money(item.total)">
                 <div class="item__actions">
-                  <a class="link" [routerLink]="studio(item)" [queryParams]="{ order: b.id, item: item.id, step: 'review' }">Change</a>
+                  @if (item.garment !== 'ACCESSORY') { <a class="link" [routerLink]="studio(item)" [queryParams]="{ order: b.id, item: item.id, step: 'review' }">Change</a> }
                   @if (removing() === item.id) {
                     <button type="button" class="link link--danger" [disabled]="busy()" (click)="remove(b, item)">{{ busy() ? 'Removing…' : 'Yes, remove it' }}</button>
                     <button type="button" class="link" (click)="removing.set(null)">Keep it</button>
@@ -51,12 +47,16 @@ const GARMENTS: readonly { path: string; label: string }[] = [
                     <button type="button" class="link" (click)="removing.set(item.id)">Remove</button>
                   }
                 </div>
+                </app-garment-summary>
+                } @placeholder { <div class="co__wait" aria-hidden="true"></div> }
               </article>
             }
             <div class="card">
-              <h2>Add another garment</h2>
+              <h2>Add to your order</h2>
               <ul class="more">
                 @for (g of garments; track g.path) { <li><a [routerLink]="g.path">{{ g.label }}</a></li> }
+                <li><a routerLink="/accessories">Accessories</a></li>
+                <li><a routerLink="/cloths">Start from a cloth</a></li>
               </ul>
               <p class="fine">Everything in your bag is ordered together and delivered together.</p>
             </div>
@@ -140,8 +140,11 @@ export class Bag {
     return usd(value);
   }
 
-  protected facts(item: OrderItem): { name: string; value: string }[] {
-    return glance(item);
+  /** "One garment", "3 garments", or "4 items" when there are accessories among them. */
+  protected counted(bag: Order): string {
+    const n = bag.items.length;
+    const word = bag.items.some((i) => i.garment === 'ACCESSORY') ? 'item' : 'garment';
+    return n === 1 ? `One ${word}` : `${n} ${word}s`;
   }
 
   protected studio(item: OrderItem): string {

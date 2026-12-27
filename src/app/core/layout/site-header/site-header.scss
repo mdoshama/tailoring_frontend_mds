@@ -1,154 +1,121 @@
+// The header stays at the top of the window on every page. It is 48px tall everywhere: the studios are laid out
+// around that height.
 .nav {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.86);
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   color: #1d1d1f;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .nav__inner {
-  max-width: var(--content-width);
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 0 22px;
   min-height: 48px;
-  padding-left: max(22px, env(safe-area-inset-left));
-  padding-right: max(22px, env(safe-area-inset-right));
+  padding: 0 max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 28px;
 }
 
 .nav__brand {
-  color: #1d1d1f;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-decoration: none;
+  display: inline-flex; align-items: baseline; gap: 7px; color: #1d1d1f; text-decoration: none; white-space: nowrap;
+  b { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  span { font-size: 13px; color: #6e6e73; letter-spacing: -0.005em; }
+  &:hover { text-decoration: none; }
 }
 
-.nav__links {
-  display: flex;
-  flex: 1;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.nav__links { display: flex; flex: 1; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.nav__only-menu { display: none; }
 
 .nav__link {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  color: inherit;
-  opacity: 0.8;
-  text-decoration: none;
-  transition: opacity 0.2s ease;
-
-  &:hover {
-    opacity: 1;
-    text-decoration: none;
-  }
+  display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit;
+  opacity: 0.82; text-decoration: none; cursor: pointer; transition: opacity 0.2s ease; white-space: nowrap;
+  &:hover, &[aria-expanded='true'] { opacity: 1; text-decoration: none; }
+  &.is-here { opacity: 1; font-weight: 600; }
+  &:focus-visible { outline: 2px solid #0071e3; outline-offset: -4px; border-radius: 10px; }
+  svg { transition: transform 0.2s ease; }
+  &[aria-expanded='true'] svg { transform: rotate(180deg); }
 }
 
-.nav__actions {
-  display: flex;
-  align-items: center;
+// "Design" and "Accessories": each opens a panel under the header.
+.nav__drop { position: relative; }
+.nav__menu-link { display: none; }
+.nav__panel {
+  position: absolute; top: 100%; left: -10px; width: 560px; padding: 18px; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 0 0 20px 20px;
+  background: #fff; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.14); visibility: hidden; opacity: 0; transform: translateY(-6px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+  &.is-open { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+  ul { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  ul a { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; color: #1d1d1f; text-decoration: none; &:hover { background: #f5f5f7; text-decoration: none; } }
+  ul b { font-size: 15px; font-weight: 600; }
+  ul span { font-size: 12.5px; color: #6e6e73; }
 }
+// The accessories panel: three across, each kind with its drawing.
+.nav__panel--wide { width: 660px; ul { grid-template-columns: repeat(3, 1fr); } }
+.nav__panel--icons ul a { grid-template-columns: 30px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 10px 12px; }
+.nav__panel--icons ul svg { grid-row: span 2; width: 30px; height: 30px; fill: none; stroke: #a88a5a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.nav__panel--icons ul span { grid-column: 2; }
+.nav__foot a { font-weight: 600; }
+.nav__head { margin: 2px 14px 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a88a5a; }
+.nav__foot { margin: 10px 14px 2px; padding-top: 12px; border-top: 1px solid #e3e3e8; font-size: 13px; color: #6e6e73; }
 
+.nav__actions { display: flex; align-items: center; margin-left: auto; }
 .nav__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer;
+  transition: background 0.15s ease;
+  &:hover { background: rgba(0, 0, 0, 0.05); }
 }
-
 .nav__badge {
-  display: grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: 11px;
-  background: #1d1d1f;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0;
+  display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; background: #1d1d1f; color: #fff;
+  font-size: 10px; font-weight: 600; letter-spacing: 0;
 }
+.nav__menu-btn { display: none; }
 
-.nav__menu-btn {
-  display: none;
+// How many things wait in the bag: a small figure on the corner of the bag icon.
+.nav__bag { position: relative; }
+.nav__count {
+  position: absolute; top: 5px; right: 1px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 8px; background: #a88a5a; color: #fff; font-size: 10px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 833px) {
-  .nav__menu-btn {
-    display: inline-flex;
-  }
+  .nav__menu-btn { display: inline-flex; }
+  .nav__links { display: none; }
+  .nav__brand span { display: none; }
 
-  .nav__links {
-    display: none;
-  }
-
-  // backdrop-filter would trap the fixed menu inside the 44px bar, so drop it while open.
-  .nav--open {
-    background: #fff;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+  // backdrop-filter would trap the fixed menu inside the bar, so drop it while open.
+  .nav--open { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
 
   .nav--open .nav__links {
-    position: fixed;
-    top: 49px;
-    left: 0;
-    right: 0;
-    height: calc(100dvh - 49px);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 0;
-    padding: 16px 40px calc(40px + env(safe-area-inset-bottom));
-    overflow-y: auto;
-    background: #fff;
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    animation: nav-menu-in 0.24s ease-out;
+    position: fixed; top: 49px; left: 0; right: 0; height: calc(100dvh - 49px); display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0;
+    padding: 12px 28px calc(40px + env(safe-area-inset-bottom)); overflow-y: auto; background: #fff; animation: nav-menu-in 0.24s ease-out;
   }
-
-  .nav--open .nav__link {
-    min-height: 48px;
-    opacity: 1;
-    color: #1d1d1f;
+  .nav--open .nav__link { min-height: 54px; padding: 0; opacity: 1; color: #1d1d1f; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .nav--open .nav__only-menu { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e3e3e8; }
+  // In the menu the studios are simply listed: no panel to open.
+  .nav--open .nav__link--btn { display: none; }
+  // Nine kinds would bury the rest of the menu, so Accessories is one line here.
+  .nav--open .nav__panel--wide { display: none; }
+  .nav--open .nav__menu-link { display: flex; }
+  .nav--open .nav__panel {
+    position: static; width: auto; padding: 0 0 10px; margin-bottom: 10px; border: 0; border-bottom: 1px solid #e3e3e8; border-radius: 0; box-shadow: none;
+    visibility: visible; opacity: 1; transform: none;
+    ul { grid-template-columns: 1fr; gap: 0; }
+    ul a { padding: 10px 0; &:hover { background: none; } }
+    ul b { font-size: 24px; letter-spacing: -0.01em; }
+    ul span { font-size: 14px; }
   }
+  .nav--open .nav__head { margin: 8px 0 4px; }
+  .nav--open .nav__foot { display: none; }
 }
 
 @keyframes nav-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
 }
-
-// How many garments wait in the bag: a small figure on the corner of the bag icon.
-.nav__bag { position: relative; }
-.nav__count {
-  position: absolute; top: 6px; right: 2px; display: grid; place-items: center; min-width: 15px; height: 15px; padding: 0 4px;
-  border-radius: 8px; background: #1d1d1f; color: #fff; font-size: 10px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
-}
+@media (prefers-reduced-motion: reduce) { .nav__panel, .nav__link svg { transition: none; } .nav--open .nav__links { animation: none; } }

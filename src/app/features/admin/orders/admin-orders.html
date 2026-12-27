@@ -1,62 +1,79 @@
 <header class="pg__head">
   <div>
     <h1>Orders</h1>
-    <p>{{ full() ? 'Every order customers place, newest first.' : 'Every placed order, newest first.' }} Open one to see its design, measurements and history.</p>
+    <p>Every placed order is being made from the moment it is placed. Open one to give its garments to workers and to update their progress.</p>
   </div>
 </header>
 
-<div class="tools">
-  <div class="seg" role="group" aria-label="Whose orders">
-    @for (w of whose; track w.id) {
-      <button type="button" [class.is-on]="(assigned() ?? '') === w.id" [attr.aria-pressed]="(assigned() ?? '') === w.id" (click)="set({ assigned: w.id })">{{ w.label }}</button>
-    }
-  </div>
-  <label class="field tools__status">
-    <span class="sr">Step</span>
-    <select #st [value]="statusValue()" (change)="set({ status: st.value })">
+<div class="row g-2 mb-3">
+  <div class="col-12 col-md-auto">
+    <label class="visually-hidden" for="f-step">Step</label>
+    <select class="form-select" id="f-step" #st [value]="statusValue()" (change)="set({ status: st.value })">
       <option value="">All steps</option>
       @for (s of statuses(); track s) { <option [value]="s" [selected]="statusValue() === s">{{ label[s] }}</option> }
     </select>
-  </label>
-  <label class="field tools__search">
-    <span class="sr">Search orders</span>
-    <input #box type="search" [placeholder]="full() ? 'Search by order number, name or email' : 'Search by order number'" maxlength="60" [value]="q() ?? ''" (input)="search(box.value)" />
-  </label>
+  </div>
+  <div class="col-12 col-md-auto">
+    <label class="visually-hidden" for="f-worker">Worker</label>
+    <select class="form-select" id="f-worker" #wk [value]="worker() ?? ''" (change)="set({ worker: wk.value })">
+      <option value="">All workers</option>
+      <option value="none" [selected]="worker() === 'none'">Waiting for a worker</option>
+      @for (w of workers(); track w.id) { <option [value]="w.id" [selected]="worker() === w.id">{{ w.name }}</option> }
+    </select>
+  </div>
+  <div class="col">
+    <label class="visually-hidden" for="f-q">Search orders</label>
+    <input class="form-control" id="f-q" #box type="search" [placeholder]="full() ? 'Search by order number, name or email' : 'Search by order number'" maxlength="60" [value]="q() ?? ''" (input)="search(box.value)" />
+  </div>
 </div>
 
 @if (result(); as r) {
   @if (r.items.length) {
-    <div class="table-wrap">
-      <table>
+    <div class="card table-responsive">
+      <table class="table table-hover align-middle mb-0">
         <thead>
-          <tr><th>Order</th>@if (full()) { <th>Customer</th> }<th>Garment</th><th>Step</th>@if (full()) { <th>Payment</th> }<th>With</th><th>Placed</th>@if (full()) { <th class="num">Total</th> }</tr>
+          <tr><th>Order</th>@if (full()) { <th>Customer</th> }<th>Garments</th><th>Step</th><th style="min-width: 150px">Progress</th><th>Workers</th><th>Placed</th>@if (full()) { <th>Payment</th><th class="text-end">Total</th> }</tr>
         </thead>
         <tbody>
           @for (o of r.items; track o.id) {
             <tr>
               <td><a class="no" [routerLink]="['/admin/orders', o.id]">{{ o.orderNumber }}</a></td>
-              @if (full()) { <td>{{ o.customerName }}<br /><span class="soft sm">{{ o.customerEmail }}</span></td> }
+              @if (full()) { <td>{{ o.customerName }}<br /><span class="text-body-secondary sm">{{ o.customerEmail }}</span></td> }
               <td>{{ o.title }}</td>
-              <td><span class="pill" [attr.data-status]="o.status">{{ label[o.status] }}</span></td>
-              @if (full()) { <td><span class="pill" [attr.data-pay]="o.paymentStatus">{{ pay(o) }}</span></td> }
-              <td>@if (o.assigneeName) { {{ o.assigneeName }} } @else { <span class="soft">Nobody yet</span> }</td>
-              <td class="soft">{{ o.placedAt | date: 'd MMM y' }}</td>
-              @if (full()) { <td class="num">{{ money(o.total) }}</td> }
+              <td><span class="badge rounded-pill pill" [attr.data-status]="o.status">{{ label[o.status] }}</span></td>
+              <td>
+                @if (progress(o); as p) {
+                  <div class="progress" role="progressbar" [attr.aria-label]="p.text" [attr.aria-valuenow]="p.percent" aria-valuemin="0" aria-valuemax="100" style="height: 6px">
+                    <div class="progress-bar bg-success" [style.width.%]="p.percent"></div>
+                  </div>
+                  <span class="text-body-secondary sm">{{ p.text }}</span>
+                } @else { <span class="text-body-secondary">—</span> }
+              </td>
+              <td>
+                {{ names(o) }}
+                @if (o.work?.unassigned && o.status === 'IN_PRODUCTION') { <span class="badge text-bg-warning">{{ o.work?.unassigned }} to give out</span> }
+                @else if (!names(o)) { <span class="text-body-secondary">—</span> }
+              </td>
+              <td class="text-body-secondary text-nowrap">{{ o.placedAt | date: 'd MMM y' }}</td>
+              @if (full()) {
+                <td><span class="badge rounded-pill pill" [attr.data-pay]="o.paymentStatus">{{ pay(o) }}</span></td>
+                <td class="num">{{ money(o.total) }}</td>
+              }
             </tr>
           }
         </tbody>
       </table>
     </div>
     <nav class="pager" aria-label="Pages">
-      <span class="soft">{{ range() }}</span>
-      <button type="button" class="btn btn--plain btn--small" [disabled]="r.page === 0" (click)="set({ page: r.page - 1 })">Previous</button>
-      <button type="button" class="btn btn--plain btn--small" [disabled]="!hasNext()" (click)="set({ page: r.page + 1 })">Next</button>
+      <span class="text-body-secondary">{{ range() }}</span>
+      <button type="button" class="btn btn-light border btn-sm" [disabled]="r.page === 0" (click)="set({ page: r.page - 1 })">Previous</button>
+      <button type="button" class="btn btn-light border btn-sm" [disabled]="!hasNext()" (click)="set({ page: r.page + 1 })">Next</button>
     </nav>
   } @else {
-    <p class="empty card">No orders match. Try another step, or clear the search.</p>
+    <p class="empty card card-body">No orders match. Try another step or worker, or clear the search.</p>
   }
 } @else if (failed()) {
-  <p class="empty card">The orders could not be loaded. Refresh the page to try again.</p>
+  <p class="empty card card-body">The orders could not be loaded. Refresh the page to try again.</p>
 } @else {
-  <p class="empty card">Loading orders…</p>
+  <p class="empty card card-body">Loading orders…</p>
 }

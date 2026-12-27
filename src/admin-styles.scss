@@ -1,0 +1,97 @@
+// The staff app's look. It is Bootstrap 5, set to the shop's colours and type, and staff pages are written with
+// Bootstrap's own classes wherever one fits: btn, card, table, form-control, form-select, badge, alert, nav.
+// Only the styles are used. Menus and dialogs are opened by Angular, so Bootstrap's JavaScript is not loaded.
+// The shop does not load this file; it keeps its own look (styles.scss).
+
+// ---------- Bootstrap, with its settings ----------
+$font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+
+@use 'bootstrap/scss/bootstrap' with (
+  $primary: #1d1d1f,
+  $secondary: #6e6e73,
+  $success: #1c6b36,
+  $danger: #b3261e,
+  $warning: #f5b83d,
+  $info: #0b4a8f,
+  $light: #f5f5f7,
+  $dark: #1d1d1f,
+  $min-contrast-ratio: 3,
+  $body-bg: #f5f5f7,
+  $body-color: #1d1d1f,
+  $body-secondary-color: #6e6e73,
+  $link-color: #0066cc,
+  $link-decoration: none,
+  $link-hover-decoration: underline,
+  $font-family-sans-serif: $font,
+  $font-size-base: 0.9375rem,
+  $headings-font-weight: 600,
+  $border-color: #e5e5ea,
+  $border-radius: 0.625rem,
+  $border-radius-sm: 0.5rem,
+  $border-radius-lg: 1rem,
+  $card-border-color: rgba(0, 0, 0, 0.06),
+  $card-border-radius: 1rem,
+  $card-spacer-x: 1.25rem,
+  $card-spacer-y: 1.25rem,
+  $card-bg: #fff,
+  $table-bg: transparent,
+  $table-cell-padding-y: 0.8rem,
+  $table-cell-padding-x: 1rem,
+  $table-border-color: #f0f0f3,
+  $table-hover-bg: #fafafb,
+  $input-bg: #fff,
+  $input-border-color: #d2d2d7,
+  $input-focus-border-color: #1d1d1f,
+  $input-btn-focus-color: rgba(29, 29, 31, 0.18),
+  $form-label-font-size: 0.8125rem,
+  $form-label-color: #6e6e73,
+  $btn-font-weight: 500,
+  $badge-font-weight: 500,
+  $nav-pills-border-radius: 0.625rem,
+  $nav-link-color: #1d1d1f,
+  $nav-link-hover-color: #1d1d1f,
+);
+
+// ---------- What shared pieces (garment pictures, the customer record, invoices) expect from the shop ----------
+:root {
+  --color-bg: #ffffff;
+  --color-bg-alt: #f5f5f7;
+  --color-bg-dark: #000000;
+  --color-text: #1d1d1f;
+  --color-text-muted: #6e6e73;
+  --color-accent: #0071e3;
+  --color-accent-hover: #0077ed;
+  --color-link: #0066cc;
+  --color-link-dark: #2997ff;
+  --font-sans: #{$font};
+  --content-width: 1024px;
+}
+
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+img { max-width: 100%; display: block; }
+h1, h2, h3 { text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+// The shop's button names, where a shared piece still uses them.
+.btn--primary { @extend .btn-primary; }
+.btn--secondary { @extend .btn-outline-primary; }
+.btn--small { @extend .btn-sm; }
+.btn--large { @extend .btn-lg; }
+
+// ---------- Small adjustments to Bootstrap for these pages ----------
+// A card that is its own body lays its content out as an ordinary block.
+.card.card-body, .card.table-responsive { display: block; }
+.card.table-responsive { overflow-x: auto; }
+.table > thead th {
+  color: #6e6e73; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+  border-bottom-color: #e5e5ea;
+}
+.table > tbody > tr:last-child > * { border-bottom-width: 0; }
+.btn-link { vertical-align: baseline; }
+.nav-pills .nav-link:hover:not(.active) { background: #f2f2f5; text-decoration: none; }
+a.btn:hover { text-decoration: none; }
+
+@media print {
+  body { background: #fff; }
+  .noprint { display: none !important; }
+}

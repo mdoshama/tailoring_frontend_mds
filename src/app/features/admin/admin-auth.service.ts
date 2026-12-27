@@ -3,9 +3,12 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../../core/http/api';
 
-/** ADMIN runs the shop; TAILOR works the order desk. The server decides what each may do. */
+/**
+ * ADMIN runs the shop. TAILOR is the manager's sign-in (the server's name for it is older than the word):
+ * the manager follows the orders, gives garments to workers and records their progress, and sees no prices or customer details.
+ */
 export type StaffRole = 'ADMIN' | 'TAILOR';
-export const STAFF_ROLE_LABEL: Record<StaffRole, string> = { ADMIN: 'Admin', TAILOR: 'Tailor' };
+export const STAFF_ROLE_LABEL: Record<StaffRole, string> = { ADMIN: 'Admin', TAILOR: 'Manager' };
 
 export interface AdminProfile {
   id: string;

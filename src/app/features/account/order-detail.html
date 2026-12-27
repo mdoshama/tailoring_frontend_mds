@@ -7,11 +7,11 @@
     @if (checking()) {
       <p class="banner banner--wait" role="status">Confirming your payment. This takes a few seconds; please keep this page open.</p>
     } @else if (bill.status === 'PAID' && paid() === '1') {
-      <p class="banner" role="status">Payment received. Thank you. Your order is with your tailor, who will check every detail and contact you before any cloth is cut.</p>
-    } @else if (placed() === 'cash' && o.status === 'SUBMITTED') {
-      <p class="banner" role="status">Order placed. Thank you. You pay {{ money(bill.total) }} in cash when your order is delivered. Your tailor will check every detail and contact you before any cloth is cut.</p>
+      <p class="banner" role="status">Payment received. Thank you. Your order is now being made. We will contact you if anything in it needs checking.</p>
+    } @else if (placed() === 'cash' && o.status === 'IN_PRODUCTION') {
+      <p class="banner" role="status">Order placed. Thank you. You pay {{ money(bill.total) }} in cash when your order is delivered. Your order is now being made. We will contact you if anything in it needs checking.</p>
     } @else if (placed() === 'changed') {
-      <p class="banner" role="status">Your changes are saved. Your tailor can see them.</p>
+      <p class="banner" role="status">Your changes are saved.</p>
     } @else if (unpaid() && paid() === '1') {
       <p class="banner banner--warn" role="status">We have not been told your payment went through yet. If you paid, this page will update shortly: refresh it in a minute. You have not been charged twice.</p>
     } @else if (unpaid() && payment() === 'cancelled') {
@@ -44,25 +44,15 @@
 
     @for (item of o.items; track item.id) {
       <div class="card">
-        <h2>{{ item.title }}</h2>
-        @defer { <app-order-picture [item]="item" /> }
-        <dl class="list">
-          @for (opt of item.options; track opt.key) { <div><dt>{{ opt.name }}</dt><dd>{{ opt.label }}</dd></div> }
-          <div>
-            <dt>Measurements</dt>
-            <dd>
-              @if (item.measurementMode === 'FITTING') { Taken at a fitting }
-              @else { @for (m of item.measurements; track m.code; let last = $last) { {{ m.name }} {{ length(m.valueCm, item.measurementUnit) }}{{ last ? '' : ', ' }} } }
-            </dd>
-          </div>
-        </dl>
-        <div class="bill">
+        @defer {
+        <app-garment-summary [item]="item">
+        <div class="bill bill--item">
           @for (l of item.priceLines; track $index) { <div><span>{{ l.label }}</span><span>{{ l.amount > 0 ? money(l.amount) : 'Included' }}</span></div> }
-          <div class="bill__sub bill__garment"><span>This garment</span><span>{{ money(item.total) }}</span></div>
+          <div class="bill__sub bill__garment"><span>{{ item.garment === 'ACCESSORY' ? 'This accessory' : 'This garment' }}</span><span>{{ money(item.total) }}</span></div>
         </div>
         @if (o.editable) {
           <div class="row row--item">
-            <a class="link" [routerLink]="studio(item)" [queryParams]="{ order: o.id, item: item.id, step: 'review' }">Change this garment</a>
+            @if (item.garment !== 'ACCESSORY') { <a class="link" [routerLink]="studio(item)" [queryParams]="{ order: o.id, item: item.id, step: 'review' }">Change this garment</a> }
             @if (o.items.length > 1) {
               @if (removing() === item.id) {
                 <button class="link link--danger" type="button" [disabled]="busy()" (click)="remove(item)">{{ busy() ? 'Removing…' : 'Yes, remove it' }}</button>
@@ -73,6 +63,8 @@
             }
           </div>
         }
+        </app-garment-summary>
+        } @placeholder { <div style="min-height: 280px" aria-hidden="true"></div> }
       </div>
     }
 
@@ -125,9 +117,9 @@
           <button class="link" type="button" (click)="confirming.set(true)">{{ unpaid() ? 'Discard these designs' : 'Cancel order' }}</button>
         }
       </div>
-      <p class="fine">{{ unpaid() ? 'Nothing is ordered until you check out. You can change or remove anything until then.' : 'You can change a garment, the delivery details, or cancel the order yourself until your tailor confirms it. After that, contact us and we will help.' }}</p>
+      <p class="fine">Nothing is ordered until you check out. You can change or remove anything until then. Once you place the order, it is final.</p>
     } @else if (o.status !== 'CANCELLED' && o.status !== 'DELIVERED') {
-      <p class="fine">{{ bill.status === 'PAID' && bill.method === 'CARD' ? 'This order is paid for.' : 'Your tailor has confirmed this order.' }} To change or cancel it, please <a routerLink="/contact">contact us</a> and we will help.</p>
+      <p class="fine">This order is placed and can no longer be changed online. If something needs correcting, please <a routerLink="/contact">contact us</a> and we will help.</p>
     }
   } @else if (error()) {
     <h1>Order not found.</h1>

@@ -7,7 +7,7 @@ import { AdminDesk, StaffMember } from '../admin-desk.service';
 const MIN_PASSWORD = 12;
 const ROLES: readonly StaffRole[] = ['TAILOR', 'ADMIN'];
 const ROLE_SAYS: Record<StaffRole, string> = {
-  TAILOR: 'Sees every order, moves orders forward and writes workshop notes. Cannot cancel orders, change stock or prices, or see the team.',
+  TAILOR: 'Follows every order, gives garments to workers and updates their progress. Sees no prices, payments or customer details, and cannot cancel orders, change stock or change the list of workers.',
   ADMIN: 'Everything: orders, stock, prices, the measurement guide and the team.',
 };
 

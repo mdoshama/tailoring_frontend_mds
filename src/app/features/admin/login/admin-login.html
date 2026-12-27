@@ -1,18 +1,18 @@
-<main class="login">
-  <form class="login__card" (submit)="submit($event, email.value, password.value)" novalidate>
-    <p class="login__brand">MDs Bespoke Tailor</p>
-    <h1 class="login__title">Staff sign in</h1>
+<main class="login d-grid min-vh-100 p-3">
+  <form class="login__card card card-body shadow-sm m-auto w-100 p-4" (submit)="submit($event, email.value, password.value)" novalidate>
+    <p class="login__brand text-uppercase fw-semibold mb-1">MDs Bespoke Tailor</p>
+    <h1 class="h3 mb-3">Staff sign in</h1>
     @if (expired()) {
-      <p class="login__note login__note--top" role="status">You were signed out after a long time away. Sign in and you will be back where you were.</p>
+      <p class="alert alert-warning small py-2" role="status">You were signed out after a long time away. Sign in and you will be back where you were.</p>
     }
-    <label for="admin-email">Email</label>
-    <input #email id="admin-email" type="email" name="email" autocomplete="username" maxlength="254" required />
-    <label for="admin-password">Password</label>
-    <input #password id="admin-password" type="password" name="password" autocomplete="current-password" maxlength="128" required />
+    <label class="form-label" for="admin-email">Email</label>
+    <input class="form-control mb-3" #email id="admin-email" type="email" name="email" autocomplete="username" maxlength="254" required />
+    <label class="form-label" for="admin-password">Password</label>
+    <input class="form-control mb-3" #password id="admin-password" type="password" name="password" autocomplete="current-password" maxlength="128" required />
     @if (error()) {
-      <p class="login__error" role="alert">{{ error() }}</p>
+      <p class="alert alert-danger small py-2" role="alert">{{ error() }}</p>
     }
-    <button class="btn btn--primary" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
-    <p class="login__note">This area is for staff only. You stay signed in on this device for a week, or until you have been away for a day.</p>
+    <button class="btn btn-primary w-100" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+    <p class="text-body-secondary small mt-3 mb-0">This area is for staff only. You stay signed in on this device for a week, or until you have been away for a day.</p>
   </form>
 </main>

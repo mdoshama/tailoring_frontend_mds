@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /** Measurements shown on the figure from the waist down. */
-const LOWER: ReadonlySet<string> = new Set(['trouser_waist', 'seat', 'thigh', 'knee', 'leg_opening', 'rise', 'inseam', 'outseam']);
+const LOWER: ReadonlySet<string> = new Set(['trouser_waist', 'seat', 'thigh', 'knee', 'leg_opening', 'rise', 'inseam', 'outseam', 'trouser_length']);
 
 /**
  * Where the tape goes: a plain figure with one measurement drawn on it.
@@ -106,6 +106,16 @@ const LOWER: ReadonlySet<string> = new Set(['trouser_waist', 'seat', 'thigh', 'k
             <path d="M149,452 h24" />
             <circle cx="155" cy="190" r="4" /><circle cx="161" cy="452" r="4" />
           }
+          @case ('trouser_length') {
+            <path d="M206,30 Q214,112 211,240 L203,440" />
+            <path d="M191,440 h24" />
+            <circle cx="206" cy="30" r="4" /><circle cx="203" cy="440" r="4" />
+          }
+          @case ('half_back') {
+            <path class="behind" d="M150,128 L207,128" />
+            <path d="M150,118 v20 M207,118 v20" />
+            <circle cx="150" cy="128" r="4" /><circle cx="207" cy="128" r="4" />
+          }
           @case ('outseam') {
             <path d="M206,30 Q214,112 211,240 L203,452" />
             <path d="M191,452 h24" />
@@ -147,6 +157,7 @@ export class MeasureGuide {
 
   protected readonly note: Record<string, string | undefined> = {
     shoulder: 'Dotted line: across your back.',
+    half_back: 'Dotted line: across your back, from your spine to where the sleeve is sewn on.',
     jacket_length: 'Dotted line: down the centre of your back.',
     shirt_length: 'Dotted line: down the centre of your back.',
     bicep: 'Dotted line: the tape goes round the back of your arm.',

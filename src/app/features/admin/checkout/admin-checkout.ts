@@ -40,43 +40,43 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       </div>
     </header>
 
-    @if (loadError()) { <p class="msg msg--error" role="alert">{{ loadError() }}</p> }
+    @if (loadError()) { <p class="msg text-danger" role="alert">{{ loadError() }}</p> }
 
     @if (loaded()) {
-      <section class="card">
+      <section class="card card-body">
         <form (submit)="$event.preventDefault(); save()" novalidate>
           <label class="field">
             <span>Delivery charge (USD)</span>
-            <input #d type="text" inputmode="decimal" [value]="delivery()" [attr.aria-invalid]="deliveryBad()" (input)="delivery.set(d.value); notice.set('')" />
+            <input class="form-control" #d type="text" inputmode="decimal" [value]="delivery()" [attr.aria-invalid]="deliveryBad()" (input)="delivery.set(d.value); notice.set('')" />
             <p class="hint">One flat charge on every order, however many garments. Enter 0 and customers see “Delivery: Free”.</p>
           </label>
           <label class="field">
             <span>Sales tax (%)</span>
-            <input #t type="text" inputmode="decimal" [value]="tax()" [attr.aria-invalid]="taxBad()" (input)="tax.set(t.value); notice.set('')" />
+            <input class="form-control" #t type="text" inputmode="decimal" [value]="tax()" [attr.aria-invalid]="taxBad()" (input)="tax.set(t.value); notice.set('')" />
             <p class="hint">Charged on the garments, not on delivery. For example 7.75. Enter 0 to charge none. One rate is used for every delivery address: check with your accountant which rate you must collect.</p>
           </label>
           <label class="field">
             <span>Email new orders to</span>
-            <input #e type="email" autocomplete="off" maxlength="254" placeholder="orders@yourshop.com" [value]="email()" [attr.aria-invalid]="emailBad()" (input)="email.set(e.value); notice.set('')" />
+            <input class="form-control" #e type="email" autocomplete="off" maxlength="254" placeholder="orders@yourshop.com" [value]="email()" [attr.aria-invalid]="emailBad()" (input)="email.set(e.value); notice.set('')" />
             <p class="hint">Each time a customer places an order, the order and its bill are emailed here. Leave empty for no email. The customer always gets a confirmation. Emails are only sent once email is set up on the server.</p>
           </label>
           <div class="actions">
-            <button type="submit" class="btn" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-            @if (error()) { <p class="msg msg--error" role="alert">{{ error() }}</p> }
-            @else if (notice()) { <p class="msg msg--ok" role="status">{{ notice() }}</p> }
+            <button type="submit" class="btn btn-primary" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+            @if (error()) { <p class="msg text-danger" role="alert">{{ error() }}</p> }
+            @else if (notice()) { <p class="msg text-success" role="status">{{ notice() }}</p> }
           </div>
         </form>
       </section>
 
-      <section class="card" aria-labelledby="eg-title">
-        <h2 class="card__title" id="eg-title">How a bill will read</h2>
-        <p class="soft sm">An example with $1,000 of garments, using the figures above.</p>
+      <section class="card card-body" aria-labelledby="eg-title">
+        <h2 class="card-title" id="eg-title">How a bill will read</h2>
+        <p class="text-body-secondary sm">An example with $1,000 of garments, using the figures above.</p>
         <dl class="dl dl--bill" style="max-width: 420px">
           @for (l of example(); track l.label) { <div [class.sum]="l.total"><dt>{{ l.label }}</dt><dd>{{ l.value }}</dd></div> }
         </dl>
       </section>
     } @else if (!loadError()) {
-      <p class="empty card">Loading…</p>
+      <p class="empty card card-body">Loading…</p>
     }
   `,
 })

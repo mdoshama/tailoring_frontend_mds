@@ -117,6 +117,12 @@ describe('shirt pricing', () => {
     expect(priceShirt({ ...DESIGN, buttons: 'b2' }, OPTIONS).lines.find((l) => l.label === 'Buttons')?.amount).toBe(0);
   });
 
+  it('gives a total with the buttons left unchosen: matched to the cloth, no charge', () => {
+    const q = priceShirt({ ...DESIGN, buttons: '' }, OPTIONS);
+    expect(q.missing).toEqual([]);
+    expect(q.total).toBe(66.66 + 90);
+  });
+
   it('gives no total until the shop has set a shirt making price', () => {
     const q = priceShirt(DESIGN, { ...OPTIONS, making: null });
     expect(q.total).toBeNull();

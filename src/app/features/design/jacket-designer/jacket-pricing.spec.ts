@@ -51,6 +51,18 @@ describe('priceJacket', () => {
     expect(q.total).toBe(9000 + 20000);
   });
 
+  it('gives a total with lining and buttons left unchosen: matched to the cloth, no charge, nothing missing', () => {
+    const q = priceJacket({ ...DESIGN, lining: '', buttons: '' }, OPTIONS);
+    expect(q.missing).toEqual([]);
+    expect(q.lines.map((l) => l.label)).toEqual(['Cloth, 1.8 m', 'Making']);
+    expect(q.total).toBe(9000 + 20000);
+  });
+
+  it('still reports a chosen lining or button set the shop has not priced', () => {
+    const options: DesignOptions = { ...OPTIONS, linings: [{ ...OPTIONS.linings[0], pricePerMetre: undefined }], buttons: [{ id: 'b1', label: 'Horn', rim: '#000' }] };
+    expect(priceJacket(DESIGN, options).missing).toEqual(['lining price', 'button price']);
+  });
+
   it('rounds cloth to the cent exactly as the server does (half up)', () => {
     // 33.33 × 1.5 = 49.995; 61.99 × 1.75 = 108.4825
     expect(lengthCost(33.33, 1.5)).toBe(50);

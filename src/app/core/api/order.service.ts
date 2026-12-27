@@ -12,7 +12,7 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = { UNPAID: 'No
 /** How each step of an order is named to customers and staff. */
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: 'In your bag',
-  SUBMITTED: 'Awaiting your tailor',
+  SUBMITTED: 'Placed',
   CONFIRMED: 'Confirmed',
   IN_PRODUCTION: 'Being made',
   READY: 'Ready',
@@ -23,6 +23,12 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
 export interface OrderOption { key: string; name: string; value: string; label: string; referenceId: string | null }
 export interface OrderMeasurement { code: string; name: string; valueCm: number }
 export interface OrderPriceLine { label: string; amount: number }
+
+/** How far one garment has come in the workshop. */
+export type WorkStage = 'NOT_STARTED' | 'CUTTING' | 'STITCHING' | 'FINISHING' | 'DONE';
+
+/** An order's garments in the workshop: how many, how many finished, how many nobody is making, and who has the rest. */
+export interface WorkProgress { garments: number; done: number; unassigned: number; workerIds: string[] }
 
 export interface OrderItem {
   /** Names the garment when it is changed or taken out of its order. */
@@ -35,6 +41,10 @@ export interface OrderItem {
   measurements: OrderMeasurement[];
   priceLines: OrderPriceLine[];
   total: number;
+  /** Missing from older servers. */
+  workStage?: WorkStage;
+  /** The worker making it; null until an admin gives it to one. Staff use it; customers are not shown it. */
+  workerId?: string | null;
 }
 
 /** Phone and delivery address are given on the payment page, so they are empty until the order is paid. */
@@ -99,7 +109,7 @@ export interface Order {
   total: number;
   placedAt: string;
   updatedAt: string;
-  /** True until money has been taken or the tailor has confirmed it: the customer may still change or cancel it themselves. */
+  /** True only while the order is still a bag. A placed order is final: the customer cannot change or cancel it themselves. */
   editable: boolean;
   contact: OrderContact;
   note: string | null;
@@ -144,6 +154,8 @@ export interface OrderSummary {
   assigneeName: string | null;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod | null;
+  /** Staff only. Missing from older servers. */
+  work?: WorkProgress;
 }
 
 /**
@@ -193,6 +205,11 @@ export const STUDIO_PATH: Record<string, string> = {
   JACKET: '/design/jacket', SHIRT: '/design/shirt', TROUSER: '/design/trouser', WAISTCOAT: '/design/waistcoat', SUIT: '/design/suit', THREE_PIECE: '/design/three-piece',
 };
 
+/** An accessory is a line of an order like a garment, but it is bought ready-made: nothing to design, draw or measure. */
+export function isAccessory(item: Pick<OrderItem, 'garment'>): boolean {
+  return item.garment === 'ACCESSORY';
+}
+
 /** "7.75%" for a tax rate, with no trailing zeros. */
 export function percent(rate: number): string {
   return `${Number(rate.toFixed(3))}%`;
@@ -236,6 +253,11 @@ export class OrderService {
     }
   }
 
+  /** Adds a ready-made accessory to the bag. The server reads its name and price from the catalogue. */
+  async addAccessory(accessoryId: string, quantity: number): Promise<Order> {
+    return this.seen(await firstValueFrom(this.http.post<Order>(apiUrl('/me/orders/bag/accessories'), { accessoryId, quantity })));
+  }
+
   /** Adds a garment to the bag (the server prices it again) and returns the whole bag. */
   async addToBag(body: OrderRequest): Promise<Order> {
     return this.seen(await firstValueFrom(this.http.post<Order>(apiUrl('/me/orders/bag/items'), body)));
@@ -251,7 +273,7 @@ export class OrderService {
     return this.seen((await firstValueFrom(this.http.delete<Order | null>(apiUrl(`/me/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(itemId)}`)))) ?? null);
   }
 
-  /** New delivery details for an order already placed, until the tailor confirms it. */
+  /** New delivery details for an order already placed. The server refuses it now that a placed order is final. */
   changeContact(orderId: string, contact: CashContact): Promise<Order> {
     return firstValueFrom(this.http.put<Order>(apiUrl(`/me/orders/${encodeURIComponent(orderId)}/contact`), contact));
   }

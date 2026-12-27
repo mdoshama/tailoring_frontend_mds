@@ -1,98 +1,123 @@
 <header class="pg__head">
   <div>
-    <h1>Hello{{ firstName() ? ', ' + firstName() : '' }}.</h1>
-    <p>Here is where the workshop stands right now.</p>
+    <h1>Hello, {{ firstName() }}.</h1>
+    <p>Where every order stands in the workshop right now.</p>
   </div>
-  <a class="btn" routerLink="/admin/orders">Open the order desk</a>
+  <a class="btn btn-primary" routerLink="/admin/orders">All orders</a>
 </header>
 
 @if (data(); as d) {
-  <section class="tiles" aria-label="Figures">
-    <a class="tile tile--alert" routerLink="/admin/orders" [queryParams]="{ status: 'SUBMITTED' }">
-      <span class="tile__n">{{ count('SUBMITTED') }}</span>
-      <span class="tile__l">Placed, waiting to be confirmed</span>
+  <!-- The whole workshop in one row. Each tile opens the orders it counts. -->
+  <div class="tiles">
+    @if (d) {
+      <a class="tile" [class.tile--alert]="d.garmentsToAssign > 0" routerLink="/admin/orders" [queryParams]="{ worker: 'none' }">
+        <span class="tile__n">{{ d.garmentsToAssign }}</span><span class="tile__l">{{ d.garmentsToAssign === 1 ? 'Garment' : 'Garments' }} waiting for a worker</span>
+      </a>
+    }
+    <a class="tile" routerLink="/admin/orders" [queryParams]="{ status: 'IN_PRODUCTION' }">
+      <span class="tile__n">{{ count('IN_PRODUCTION') }}</span><span class="tile__l">Orders being made · {{ d.garmentsInWork }} {{ d.garmentsInWork === 1 ? 'garment' : 'garments' }} in work</span>
     </a>
-    <a class="tile" routerLink="/admin/orders" [queryParams]="{ assigned: 'me' }">
-      <span class="tile__n">{{ d.mine }}</span>
-      <span class="tile__l">Open orders with me</span>
+    <a class="tile" routerLink="/admin/orders" [queryParams]="{ status: 'READY' }">
+      <span class="tile__n">{{ count('READY') }}</span><span class="tile__l">Ready to hand over</span>
     </a>
-    <a class="tile" routerLink="/admin/orders" [queryParams]="{ assigned: 'none' }">
-      <span class="tile__n">{{ d.unassigned }}</span>
-      <span class="tile__l">Open orders with nobody yet</span>
+    <a class="tile" routerLink="/admin/orders" [queryParams]="{ status: 'DELIVERED' }">
+      <span class="tile__n">{{ count('DELIVERED') }}</span><span class="tile__l">Delivered</span>
     </a>
-    <div class="tile">
-      <span class="tile__n">{{ d.placedThisWeek }}</span>
-      <span class="tile__l">Placed in the last 7 days</span>
-    </div>
+    <div class="tile"><span class="tile__n">{{ d.placedThisWeek }}</span><span class="tile__l">Placed in the last 7 days</span></div>
     @if (d.openValue !== null) {
-      <div class="tile">
-        <span class="tile__n">{{ money(d.openValue) }}</span>
-        <span class="tile__l">Value of open orders</span>
+      <div class="tile"><span class="tile__n">{{ money(d.openValue) }}</span><span class="tile__l">Value of open orders</span></div>
+    }
+  </div>
+
+  <section class="card card-body mb-3">
+    <h2 class="card-title">Workers</h2>
+    @if (d.workers.length) {
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Worker</th><th class="text-end">To do</th><th class="text-end">Cutting</th><th class="text-end">Stitching</th><th class="text-end">Finishing</th><th class="text-end">Done</th><th class="text-end">In hand</th></tr></thead>
+          <tbody>
+            @for (w of d.workers; track w.id) {
+              <tr>
+                <td><a class="fw-semibold" routerLink="/admin/orders" [queryParams]="{ worker: w.id }">{{ w.name }}</a></td>
+                <td class="num">{{ w.notStarted || '·' }}</td><td class="num">{{ w.cutting || '·' }}</td><td class="num">{{ w.stitching || '·' }}</td><td class="num">{{ w.finishing || '·' }}</td>
+                <td class="num text-success">{{ w.done || '·' }}</td>
+                <td class="num"><span class="badge rounded-pill" [class.text-bg-primary]="open(w) > 0" [class.text-bg-light]="open(w) === 0">{{ open(w) }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
+      <p class="text-body-secondary sm mb-0 mt-2">Garments in the orders being made now. Open a worker to see their orders.</p>
+    } @else {
+      <p class="empty">No workers yet.@if (auth.isAdmin()) { <a routerLink="/admin/workers">Add the workshop's workers</a>, then give them garments on each order. }</p>
     }
   </section>
 
-  <section class="card pipe" aria-labelledby="pipe-title">
-    <h2 class="card__title" id="pipe-title">Orders by step</h2>
-    <ol>
-      @for (s of pipeline; track s) {
-        <li>
-          <a routerLink="/admin/orders" [queryParams]="{ status: s }">
-            <span class="pipe__n">{{ count(s) }}</span>
-            <span class="pill" [attr.data-status]="s">{{ label[s] }}</span>
-            <span class="pipe__bar" aria-hidden="true"><span [style.width.%]="share(s)"></span></span>
-          </a>
-        </li>
-      }
-    </ol>
-    <p class="soft pipe__done">@if (auth.isAdmin()) { {{ count('PENDING_PAYMENT') }} saved but not placed yet · }{{ count('DELIVERED') }} delivered · {{ count('CANCELLED') }} cancelled</p>
-  </section>
-
   <div class="cols">
-    <section class="card" aria-labelledby="wait-title">
-      <h2 class="card__title" id="wait-title">Waiting longest for confirmation</h2>
-      @if (d.waiting.length) {
+    @if (d) {
+      <section class="card card-body">
+        <h2 class="card-title">Waiting for a worker</h2>
+        @if (d.toAssign.length) {
+          <ul class="list">
+            @for (o of d.toAssign; track o.id) {
+              <li>
+              <a [routerLink]="['/admin/orders', o.id]">
+                <b>{{ o.orderNumber }}</b>
+                <span><span class="badge text-bg-warning">{{ o.work?.unassigned }} to give out</span></span>
+                <small>{{ o.title }}</small>
+                <small>{{ o.placedAt | date: 'd MMM' }}</small>
+              </a>
+            </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Every garment has a worker.</p>
+        }
+      </section>
+    }
+
+    <section class="card card-body">
+      <h2 class="card-title">Longest in the workshop</h2>
+      @if (d.making.length) {
         <ul class="list">
-          @for (o of d.waiting; track o.id) {
-            <li><a [routerLink]="['/admin/orders', o.id]">
-              <b>{{ o.orderNumber }}</b><span>{{ o.customerName }}</span>
-              <small>{{ o.title }}</small><small>{{ o.placedAt | date: 'd MMM, HH:mm' }}</small>
-            </a></li>
+          @for (o of d.making; track o.id) {
+            <li>
+              <a [routerLink]="['/admin/orders', o.id]">
+                <b>{{ o.orderNumber }}</b>
+                <span>{{ progress(o)?.text }}</span>
+                <small>{{ who(o) || o.title }}</small>
+                <small>{{ o.placedAt | date: 'd MMM' }}</small>
+              </a>
+            </li>
           }
         </ul>
-      } @else { <p class="empty">Nothing is waiting. Every order has been confirmed.</p> }
+      } @else {
+        <p class="empty">Nothing is being made just now.</p>
+      }
     </section>
 
-    <section class="card" aria-labelledby="mine-title">
-      <h2 class="card__title" id="mine-title">With me</h2>
-      @if (d.myOrders.length) {
-        <ul class="list">
-          @for (o of d.myOrders; track o.id) {
-            <li><a [routerLink]="['/admin/orders', o.id]">
-              <b>{{ o.orderNumber }}</b><span class="pill" [attr.data-status]="o.status">{{ label[o.status] }}</span>
-              <small>{{ o.title }}</small><small>{{ o.customerName ?? (o.placedAt | date: 'd MMM') }}</small>
-            </a></li>
-          }
-        </ul>
-      } @else { <p class="empty">No open orders are with you. Take one from the order desk.</p> }
-    </section>
-
-    <section class="card" aria-labelledby="new-title">
-      <h2 class="card__title" id="new-title">Latest orders</h2>
+    <section class="card card-body">
+      <h2 class="card-title">Latest orders</h2>
       @if (d.recent.length) {
         <ul class="list">
           @for (o of d.recent; track o.id) {
-            <li><a [routerLink]="['/admin/orders', o.id]">
-              <b>{{ o.orderNumber }}</b><span class="pill" [attr.data-status]="o.status">{{ label[o.status] }}</span>
-              <small>{{ o.customerName ?? o.title }}</small><small>{{ o.placedAt | date: 'd MMM, HH:mm' }}</small>
-            </a></li>
+            <li>
+              <a [routerLink]="['/admin/orders', o.id]">
+                <b>{{ o.orderNumber }}</b>
+                <span><span class="badge rounded-pill pill" [attr.data-status]="o.status">{{ label[o.status] }}</span></span>
+                <small>{{ o.customerName ?? o.title }}</small>
+                <small>{{ o.placedAt | date: 'd MMM' }}</small>
+              </a>
+            </li>
           }
         </ul>
-      } @else { <p class="empty">No orders yet. The first one will appear here.</p> }
+      } @else {
+        <p class="empty">No orders yet.</p>
+      }
     </section>
   </div>
 } @else if (failed()) {
-  <p class="empty">The figures could not be loaded. Refresh the page to try again.</p>
+  <p class="empty card card-body">The home page could not be loaded. Refresh to try again.</p>
 } @else {
-  <p class="empty">Loading…</p>
+  <p class="empty card card-body">Loading…</p>
 }

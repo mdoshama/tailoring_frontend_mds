@@ -4,11 +4,14 @@ import { RouterLink } from '@angular/router';
 import { ORDER_STATUS_LABEL, OrderStatus } from '../../../core/api/order.service';
 import { usd } from '../../../core/config/money';
 import { AdminAuthService } from '../admin-auth.service';
-import { AdminDesk, Dashboard } from '../admin-desk.service';
+import { AdminDesk, Dashboard, DeskOrderSummary } from '../admin-desk.service';
+import { WorkerLoad, progressOf, workersOf } from '../workshop';
 
-const PIPELINE: readonly OrderStatus[] = ['SUBMITTED', 'CONFIRMED', 'IN_PRODUCTION', 'READY'];
-
-/** The staff home page: what needs attention now, this person's own work, and how full each step is. */
+/**
+ * The staff home page, the same for an admin and a manager except for money: how many orders are being made,
+ * ready and delivered, which garments still wait for a worker, what each worker has in hand, and the orders
+ * longest in the workshop. A manager's page carries no prices and no customers; the server does not send them.
+ */
 @Component({
   selector: 'app-admin-dashboard',
   imports: [RouterLink, DatePipe],
@@ -23,8 +26,8 @@ export class AdminDashboard {
   protected readonly data = signal<Dashboard | null>(null);
   protected readonly failed = signal(false);
   protected readonly label = ORDER_STATUS_LABEL;
-  protected readonly pipeline = PIPELINE;
   protected readonly firstName = computed(() => (this.auth.profile()?.displayName ?? '').trim().split(/\s+/)[0] ?? '');
+  private readonly names = computed(() => new Map((this.data()?.workers ?? []).filter((w) => w.id).map((w) => [w.id as string, w.name ?? ''])));
 
   constructor() {
     this.desk.dashboard().then((d) => this.data.set(d)).catch(() => this.failed.set(true));
@@ -34,10 +37,17 @@ export class AdminDashboard {
     return this.data()?.counts.find((c) => c.status === status)?.count ?? 0;
   }
 
-  /** Share of open orders at a step, for the bar under each figure. */
-  protected share(status: OrderStatus): number {
-    const open = PIPELINE.reduce((sum, s) => sum + this.count(s), 0);
-    return open ? Math.round((this.count(status) / open) * 100) : 0;
+  /** Garments a worker still has to finish. */
+  protected open(w: WorkerLoad): number {
+    return w.notStarted + w.cutting + w.stitching + w.finishing;
+  }
+
+  protected progress(o: DeskOrderSummary): ReturnType<typeof progressOf> {
+    return progressOf(o.work);
+  }
+
+  protected who(o: DeskOrderSummary): string {
+    return workersOf(o.work, this.names());
   }
 
   protected money(value: number): string {

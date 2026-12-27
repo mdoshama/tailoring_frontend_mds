@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Order, OrderItem } from '../../core/api/order.service';
 import { contactDraft, contactProblem, EMPTY_CONTACT, toContact } from './contact-form';
-import { glance, totalLines } from './order-lines';
+import { designSections, glance, totalLines } from './order-lines';
 
 const payment = (over: Partial<Order['payment']>): Order['payment'] => ({
   status: 'UNPAID', method: null, subtotal: 1830, tax: 141.83, shipping: 25, discount: 0, total: 1996.83, paidAt: null, taxRatePercent: 7.75,
@@ -37,6 +37,29 @@ describe('a garment at a glance', () => {
       measurementMode: 'OWN', measurements: [{ code: 'chest', name: 'Chest', valueCm: 100 }],
     } as unknown as OrderItem;
     expect(glance(item)).toEqual([{ name: 'Cloth', value: '4521, Test Mill' }, { name: 'Construction', value: 'Half canvas' }, { name: 'Measurements', value: 'Your own (1)' }]);
+  });
+});
+
+describe('the full design, in groups', () => {
+  const opt = (key: string, name: string, label: string) => ({ key, name, value: key, label, referenceId: null });
+
+  it('groups choices by the studio step they were made in, and leaves out what the glance already shows', () => {
+    const sections = designSections({ options: [
+      opt('fabric', 'Cloth', '170, Loro Piana'), opt('clothCut', 'Cloth to cut', '3.5 m'), opt('construction', 'Construction', 'Fused'),
+      opt('piping', 'Piping', 'Match the lining'), opt('monogram', 'Monogram', 'NS'),
+      opt('lapel', 'Lapels: Shape', 'Notch'), opt('lapelWidth', 'Lapels: Width', 'Standard'), opt('trouserHem', 'Trousers: Hem', 'Turn-ups, 5 cm'),
+      opt('height', 'Height', '180.3 cm'),
+    ] });
+    expect(sections).toEqual([
+      { title: 'Lapels', rows: [{ name: 'Shape', value: 'Notch' }, { name: 'Width', value: 'Standard' }] },
+      { title: 'Trousers', rows: [{ name: 'Hem', value: 'Turn-ups, 5 cm' }] },
+      { title: 'Finishing', rows: [{ name: 'Piping', value: 'Match the lining' }, { name: 'Monogram', value: 'NS' }] },
+      { title: 'More', rows: [{ name: 'Cloth to cut', value: '3.5 m' }, { name: 'Height', value: '180.3 cm' }] },
+    ]);
+  });
+
+  it('is empty for a garment with nothing beyond the glance', () => {
+    expect(designSections({ options: [opt('fabric', 'Cloth', 'x')] })).toEqual([]);
   });
 });
 

@@ -43,13 +43,13 @@ const metres = (text: string, min: number): number | null => {
       </div>
     </header>
 
-    @if (loadError()) { <p class="msg msg--error" role="alert">{{ loadError() }}</p> }
+    @if (loadError()) { <p class="msg text-danger" role="alert">{{ loadError() }}</p> }
 
     @if (loaded()) {
       <form (submit)="$event.preventDefault(); save()" novalidate>
-        <section class="card" aria-labelledby="making-title">
-          <h2 class="card__title" id="making-title">Making charges</h2>
-          <p class="soft sm">Your labour for one garment, without cloth, lining or buttons. “Cloth” is what a regular size takes at 150 cm width; larger and taller customers are given more automatically (see below).</p>
+        <section class="card card-body" aria-labelledby="making-title">
+          <h2 class="card-title" id="making-title">Making charges</h2>
+          <p class="text-body-secondary sm">Your labour for one garment, without cloth, lining or buttons. “Cloth” is what a regular size takes at 150 cm width; larger and taller customers are given more automatically (see below).</p>
           <div class="rows" role="table" aria-label="Making charges">
             <div class="rows__head" role="row">
               <span role="columnheader">Garment</span><span role="columnheader">Making (USD)</span><span role="columnheader">Cloth (m)</span>
@@ -59,20 +59,20 @@ const metres = (text: string, min: number): number | null => {
               <div class="rows__row" role="row" [class.is-off]="!g.active">
                 <span class="rows__name" role="cell">{{ garmentName[g.garment] }}</span>
                 <label role="cell"><span class="lbl">Making (USD)</span>
-                  <input #mk type="text" inputmode="decimal" [value]="g.makingPrice" [attr.aria-invalid]="bad(g).making" [attr.aria-label]="garmentName[g.garment] + ': making charge in dollars'"
+                  <input class="form-control" #mk type="text" inputmode="decimal" [value]="g.makingPrice" [attr.aria-invalid]="bad(g).making" [attr.aria-label]="garmentName[g.garment] + ': making charge in dollars'"
                     (input)="setGarment(i, { makingPrice: mk.value })" /></label>
                 <label role="cell"><span class="lbl">Cloth (m)</span>
-                  <input #cl type="text" inputmode="decimal" [value]="g.clothMetres" [attr.aria-invalid]="bad(g).cloth" [attr.aria-label]="garmentName[g.garment] + ': cloth in metres'"
+                  <input class="form-control" #cl type="text" inputmode="decimal" [value]="g.clothMetres" [attr.aria-invalid]="bad(g).cloth" [attr.aria-label]="garmentName[g.garment] + ': cloth in metres'"
                     (input)="setGarment(i, { clothMetres: cl.value })" /></label>
                 @if (g.usesLining) {
                   <label role="cell"><span class="lbl">Lining (m)</span>
-                    <input #li type="text" inputmode="decimal" [value]="g.liningMetres" [attr.aria-invalid]="bad(g).lining" [attr.aria-label]="garmentName[g.garment] + ': lining in metres'"
+                    <input class="form-control" #li type="text" inputmode="decimal" [value]="g.liningMetres" [attr.aria-invalid]="bad(g).lining" [attr.aria-label]="garmentName[g.garment] + ': lining in metres'"
                       (input)="setGarment(i, { liningMetres: li.value })" /></label>
                 } @else {
                   <span class="rows__none" role="cell">No lining</span>
                 }
                 <label class="tick" role="cell">
-                  <input #on type="checkbox" [checked]="g.active" (change)="setGarment(i, { active: on.checked })" />
+                  <input class="form-check-input" #on type="checkbox" [checked]="g.active" (change)="setGarment(i, { active: on.checked })" />
                   <span>{{ g.active ? 'On' : 'Off' }}</span>
                 </label>
               </div>
@@ -80,19 +80,19 @@ const metres = (text: string, min: number): number | null => {
           </div>
         </section>
 
-        <section class="card" aria-labelledby="canvas-title">
-          <h2 class="card__title" id="canvas-title">Canvas</h2>
-          <p class="soft sm">Added to the making charge of a jacket, a suit or a three-piece suit, whichever the customer chooses. Enter 0 for a canvas that is included. Switch one off and customers are no longer offered it.</p>
+        <section class="card card-body" aria-labelledby="canvas-title">
+          <h2 class="card-title" id="canvas-title">Canvas</h2>
+          <p class="text-body-secondary sm">Added to the making charge of a jacket, a suit or a three-piece suit, whichever the customer chooses. Enter 0 for a canvas that is included. Switch one off and customers are no longer offered it.</p>
           <div class="rows rows--canvas" role="table" aria-label="Canvas prices">
             <div class="rows__head" role="row"><span role="columnheader">Canvas</span><span role="columnheader">Adds (USD)</span><span role="columnheader">Offer to customers</span></div>
             @for (c of canvases(); track c.construction; let i = $index) {
               <div class="rows__row" role="row" [class.is-off]="!c.active">
                 <span class="rows__name" role="cell">{{ canvasName[c.construction] }}</span>
                 <label role="cell"><span class="lbl">Adds (USD)</span>
-                  <input #cp type="text" inputmode="decimal" [value]="c.price" [attr.aria-invalid]="canvasBad(c)" [attr.aria-label]="canvasName[c.construction] + ': price in dollars'"
+                  <input class="form-control" #cp type="text" inputmode="decimal" [value]="c.price" [attr.aria-invalid]="canvasBad(c)" [attr.aria-label]="canvasName[c.construction] + ': price in dollars'"
                     (input)="setCanvas(i, { price: cp.value })" /></label>
                 <label class="tick" role="cell">
-                  <input #con type="checkbox" [checked]="c.active" (change)="setCanvas(i, { active: con.checked })" />
+                  <input class="form-check-input" #con type="checkbox" [checked]="c.active" (change)="setCanvas(i, { active: con.checked })" />
                   <span>{{ c.active ? 'On' : 'Off' }}</span>
                 </label>
               </div>
@@ -101,17 +101,17 @@ const metres = (text: string, min: number): number | null => {
         </section>
 
         <div class="savebar">
-          <button type="submit" class="btn" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : 'Save prices' }}</button>
-          @if (dirty() && !saving()) { <button type="button" class="btn btn--plain" (click)="reset()">Undo changes</button> }
-          @if (error()) { <p class="msg msg--error" role="alert">{{ error() }}</p> }
-          @else if (notice()) { <p class="msg msg--ok" role="status">{{ notice() }}</p> }
-          @else if (dirty()) { <p class="msg soft">You have changes that are not saved yet.</p> }
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : 'Save prices' }}</button>
+          @if (dirty() && !saving()) { <button type="button" class="btn btn-light border" (click)="reset()">Undo changes</button> }
+          @if (error()) { <p class="msg text-danger" role="alert">{{ error() }}</p> }
+          @else if (notice()) { <p class="msg text-success" role="status">{{ notice() }}</p> }
+          @else if (dirty()) { <p class="msg text-body-secondary">You have changes that are not saved yet.</p> }
         </div>
       </form>
 
-      <section class="card" aria-labelledby="check-title">
-        <h2 class="card__title" id="check-title">What a customer is charged for making</h2>
-        <p class="soft sm">With the figures above, before cloth, lining and buttons are added.</p>
+      <section class="card card-body" aria-labelledby="check-title">
+        <h2 class="card-title" id="check-title">What a customer is charged for making</h2>
+        <p class="text-body-secondary sm">With the figures above, before cloth, lining and buttons are added.</p>
         <dl class="dl">
           @for (line of preview(); track line.name) {
             <div><dt>{{ line.name }}</dt><dd>{{ line.value }}</dd></div>
@@ -119,9 +119,9 @@ const metres = (text: string, min: number): number | null => {
         </dl>
       </section>
 
-      <section class="card" aria-labelledby="size-title">
-        <h2 class="card__title" id="size-title">Larger and taller sizes</h2>
-        <p class="soft sm">Once a customer gives height, weight or measurements, the system adds cloth by itself, the bill goes up by that cloth, and the order tells the tailor how much to cut and why.</p>
+      <section class="card card-body" aria-labelledby="size-title">
+        <h2 class="card-title" id="size-title">Larger and taller sizes</h2>
+        <p class="text-body-secondary sm">Once a customer gives height, weight or measurements, the system adds cloth by itself, the bill goes up by that cloth, and the order tells the tailor how much to cut and why.</p>
         <dl class="dl">
           <div><dt>Jacket, shirt, waistcoat</dt><dd>Chest or waist from 117 cm (46 in): one step. From 132 cm (52 in): two steps.</dd></div>
           <div><dt>Pant</dt><dd>Waist or seat from 112 cm (44 in): one step. From 127 cm (50 in): two steps.</dd></div>
@@ -131,7 +131,7 @@ const metres = (text: string, min: number): number | null => {
         </dl>
       </section>
     } @else if (!loadError()) {
-      <p class="empty card">Loading the prices…</p>
+      <p class="empty card card-body">Loading the prices…</p>
     }
   `,
 })

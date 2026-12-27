@@ -110,10 +110,7 @@
             }
 
             @case ('measurements') {
-              <div class="mode" role="group" aria-label="How you would like to be measured">
-                <button type="button" [class.is-on]="measure().mode === 'own'" [attr.aria-pressed]="measure().mode === 'own'" (click)="setMeasureMode('own')">Measure myself</button>
-                <button type="button" [class.is-on]="measure().mode === 'fitting'" [attr.aria-pressed]="measure().mode === 'fitting'" (click)="setMeasureMode('fitting')">Measure me at a fitting</button>
-              </div>
+              <p class="fine measure-how">Measure yourself with a soft tape, following the picture for each measurement.@if (videoUrl) { <a [href]="videoUrl" target="_blank" rel="noopener">Watch the video guide</a>.} You can add them later, but we need them before you place your order.</p>
               <app-body-size [draft]="measure()" [allowance]="allowance()" [required]="measure().mode === 'own'"
                 (changed)="setMeasure($event.key, $event.value)" (unit)="setUnit($event)" />
 
@@ -152,9 +149,8 @@
                     }
                   </ol>
                 </div>
+                @if (usedSaved()) { <p class="fine saved-note" role="status">Filled in from your saved measurements. Change any that are different; you can keep your profile up to date in <a routerLink="/account" [queryParams]="{ tab: 'measurements' }">your account</a>.</p> }
                 <p class="fine">Use a soft tape measure over a thin shirt or a T-shirt. Your tailor checks every number and contacts you if anything looks unusual.</p>
-              } @else {
-                <p class="mode__say">In store, at home or by video. Nothing to enter now: after you order, your tailor contacts you to arrange the fitting, and nothing is cut until it is done.</p>
               }
             }
 
@@ -217,7 +213,7 @@
                       <li><b>Your tailor sees the change.</b> The order keeps its number and its place, and the change is noted in its history.</li>
                     } @else {
                       <li><b>Next: delivery and your bill.</b> Checkout asks where to deliver and shows the full total, with delivery and any sales tax, before you place the order.</li>
-                      <li><b>Pay in cash on delivery.</b> Nothing is charged online, and you can change or cancel the order until your tailor confirms it.</li>
+                      <li><b>Pay in cash on delivery.</b> Nothing is charged online. You confirm the order at checkout; once placed, it is final.</li>
                     }
                     <li><b>Checked before cutting.</b> Your tailor reviews your design and measurements and contacts you before any cloth is cut.</li>
                   </ul>

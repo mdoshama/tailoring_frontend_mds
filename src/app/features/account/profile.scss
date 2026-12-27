@@ -1,0 +1,93 @@
+// My account: the customer's record. A header, four figures, and one part open at a time.
+.pf { max-width: 1040px; margin: 0 auto; padding: 56px 22px 96px; }
+
+.pf__head { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; margin-bottom: 28px; }
+.pf__avatar {
+  flex: none; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #1d1d1f; color: #fff;
+  font-size: 30px; font-weight: 600; letter-spacing: 0.02em;
+}
+.pf__who { flex: 1 1 300px; min-width: 0; }
+.pf__who h1 { margin: 0 0 6px; overflow-wrap: anywhere; }
+.pf__meta { margin: 0; font-size: 15px; line-height: 1.45; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.pf__new { flex: none; }
+
+.pf__tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 28px; padding: 0; list-style: none; }
+.pf__tiles li { display: grid; gap: 6px; min-height: 104px; align-content: center; padding: 20px 22px; border-radius: 18px; background: var(--color-bg-alt); }
+.pf__tiles b { font-size: 32px; line-height: 1; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pf__tiles span { font-size: 13.5px; color: var(--color-text-muted); }
+.pf__tiles small { font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--color-text-muted); }
+.pf__tiles--wait li { animation: pf-wait 1.4s ease-in-out infinite alternate; }
+@keyframes pf-wait { to { opacity: 0.5; } }
+
+.pf__tabs { display: flex; gap: 4px; margin: 0 0 24px; border-bottom: 1px solid #e3e3e8; overflow-x: auto; scrollbar-width: none; }
+.pf__tabs button {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  background: none; color: var(--color-text-muted); font: inherit; font-size: 15px; cursor: pointer;
+  &:hover { color: var(--color-text); }
+  &.is-on { border-bottom-color: #1d1d1f; color: var(--color-text); font-weight: 600; }
+  &:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: 8px; }
+  i { font-style: normal; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #e9e9ed; color: var(--color-text); font-size: 12px; font-weight: 600; text-align: center; }
+}
+
+.pf__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.pf .card h2 { margin-bottom: 8px; }
+.pf .card > p { max-width: 62ch; }
+.pf .card form { max-width: 420px; }
+
+.pf__bag {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 16px; padding: 24px 28px; border-radius: 18px; background: #1d1d1f; color: #fff;
+  h2 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  p { margin: 0; color: #c7c7cc; font-size: 14.5px; line-height: 1.45; }
+  .btn { background: #fff; color: #1d1d1f; }
+}
+
+.pf__latest { display: grid; gap: 4px; margin: 6px 0 18px; color: var(--color-text); text-decoration: none; &:hover b { text-decoration: underline; } }
+.pf__latest b { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.pf__latest span { font-size: 14px; color: var(--color-text-muted); }
+.pf__track {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--color-text-muted);
+  li { padding-top: 10px; border-top: 3px solid #dcdce1; }
+  li.is-done { border-top-color: #1d1d1f; color: var(--color-text); }
+  li[aria-current='step'] { font-weight: 600; }
+}
+.pf__more { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0 !important; }
+.pf__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pf__chips a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid #c7c7cc; border-radius: 980px; background: #fff; color: var(--color-text); font-size: 14px; text-decoration: none; &:hover { border-color: #1d1d1f; } }
+
+.pf__filter { display: inline-flex; gap: 2px; margin-bottom: 14px; padding: 3px; border-radius: 12px; background: #e9e9ed; max-width: 100%; overflow-x: auto; }
+.pf__filter button { flex: none; min-height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: var(--color-text); font: inherit; font-size: 13px; cursor: pointer; &.is-on { background: #fff; font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 12%); } }
+.pf__orders { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pf__orders a {
+  display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px 110px; align-items: center; gap: 6px 18px; padding: 18px 22px; border-radius: 16px; background: var(--color-bg-alt);
+  color: var(--color-text); text-decoration: none;
+  &:hover { box-shadow: 0 0 0 1px #c7c7cc; }
+}
+.pf__o-main { display: grid; gap: 3px; min-width: 0; b { font-weight: 600; overflow-wrap: anywhere; } small { font-size: 13px; color: var(--color-text-muted); } }
+.pf__o-pay { font-size: 13.5px; color: var(--color-text-muted); }
+.pf__o-total { justify-self: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pf__empty { margin: 0; padding: 28px 0; color: var(--color-text-muted); }
+
+.pill {
+  justify-self: start; display: inline-block; padding: 4px 11px; border-radius: 999px; background: #e9e9ed; color: #1d1d1f; font-size: 12px; font-weight: 500; white-space: nowrap;
+  &[data-status='SUBMITTED'] { background: #fff3d6; color: #7a5200; }
+  &[data-status='CONFIRMED'] { background: #e3effd; color: #0b4a8f; }
+  &[data-status='IN_PRODUCTION'] { background: #ece7fb; color: #4a2d9c; }
+  &[data-status='READY'] { background: #dff3e6; color: #1c6b36; }
+  &[data-status='DELIVERED'] { background: #e4e4e8; color: #48484a; }
+  &[data-status='CANCELLED'] { background: #f6e4e3; color: #8c1d18; }
+}
+
+@media (max-width: 760px) {
+  .pf { padding-top: 36px; }
+  .pf__avatar { width: 64px; height: 64px; font-size: 23px; }
+  .pf__new { width: 100%; }
+  .pf__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pf__tiles li { min-height: 88px; padding: 16px 18px; }
+  .pf__tiles b { font-size: 26px; }
+  .pf__orders a { grid-template-columns: minmax(0, 1fr) auto; padding: 16px 18px; }
+  .pf__o-pay { grid-column: 1; }
+  .pf__o-total { grid-column: 2; grid-row: 1; }
+  .pf__orders .pill { grid-column: 2; grid-row: 2; justify-self: end; }
+  .pf__bag { padding: 20px; .btn { width: 100%; } }
+}
+@media (prefers-reduced-motion: reduce) { .pf__tiles--wait li { animation: none; } }

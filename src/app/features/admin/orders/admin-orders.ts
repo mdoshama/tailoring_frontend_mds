@@ -5,13 +5,13 @@ import { ORDER_STATUS_LABEL, OrderStatus, paymentLabel } from '../../../core/api
 import { usd } from '../../../core/config/money';
 import { AdminAuthService } from '../admin-auth.service';
 import { AdminDesk, DeskOrderSummary, OrderPage } from '../admin-desk.service';
+import { Worker, progressOf, workersOf } from '../workshop';
 
 const STATUSES: readonly OrderStatus[] = ['PENDING_PAYMENT', 'SUBMITTED', 'CONFIRMED', 'IN_PRODUCTION', 'READY', 'DELIVERED', 'CANCELLED'];
-const WHOSE = [{ id: '', label: 'Everyone' }, { id: 'me', label: 'With me' }, { id: 'none', label: 'With nobody' }] as const;
 
 /**
  * The order desk: every order, newest first, with search and filters.
- * The filters live in the address (?status=&assigned=&q=&page=), so a view can be bookmarked or shared
+ * The filters live in the address (?status=&worker=&q=&page=), so a view can be bookmarked or shared
  * and the browser's Back button returns to the same list.
  */
 @Component({
@@ -23,7 +23,8 @@ const WHOSE = [{ id: '', label: 'Everyone' }, { id: 'me', label: 'With me' }, { 
 })
 export class AdminOrders {
   readonly status = input<string>();
-  readonly assigned = input<string>();
+  /** A worker's id, or "none" for orders with a garment still to give out. */
+  readonly worker = input<string>();
   readonly q = input<string>();
   readonly page = input<string>();
 
@@ -31,11 +32,12 @@ export class AdminOrders {
   private readonly router = inject(Router);
   private readonly auth = inject(AdminAuthService);
 
-  /** Admins see customers and money. A tailor's list has neither: the server does not send them. */
+  /** Admins see customers and money. A manager's list has neither: the server does not send them. */
   protected readonly full = computed(() => this.auth.isAdmin());
-  /** A design that has not been placed is not work yet, so tailors are not offered that step. */
+  /** A design that has not been placed is not work yet, so managers are not offered that step. */
   protected readonly statuses = computed(() => (this.full() ? STATUSES : STATUSES.filter((s) => s !== 'PENDING_PAYMENT')));
-  protected readonly whose = WHOSE;
+  protected readonly workers = signal<Worker[]>([]);
+  private readonly workerNames = computed(() => new Map(this.workers().map((w) => [w.id, w.name])));
   protected readonly label = ORDER_STATUS_LABEL;
   protected readonly result = signal<OrderPage | null>(null);
   protected readonly failed = signal(false);
@@ -55,9 +57,10 @@ export class AdminOrders {
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    this.desk.workers().then((w) => this.workers.set(w)).catch(() => this.workers.set([]));
     // Any change to the filters in the address loads that view.
     effect(() => {
-      const filter = { status: this.statusValue(), assigned: this.assigned() ?? '', q: this.q() ?? '', page: this.pageIndex() };
+      const filter = { status: this.statusValue(), worker: this.worker() ?? '', q: this.q() ?? '', page: this.pageIndex() };
       this.failed.set(false);
       this.desk.orders(filter).then((r) => this.result.set(r)).catch(() => this.failed.set(true));
     });
@@ -69,10 +72,10 @@ export class AdminOrders {
   }
 
   /** Changing a filter starts again from the first page. */
-  protected set(change: { status?: string; assigned?: string; q?: string; page?: number }): void {
-    const next = { status: this.statusValue() as string, assigned: this.assigned() ?? '', q: this.q() ?? '', page: 0, ...change };
+  protected set(change: { status?: string; worker?: string; q?: string; page?: number }): void {
+    const next = { status: this.statusValue() as string, worker: this.worker() ?? '', q: this.q() ?? '', page: 0, ...change };
     void this.router.navigate([], {
-      queryParams: { status: next.status || null, assigned: next.assigned || null, q: next.q.trim() || null, page: next.page || null },
+      queryParams: { status: next.status || null, worker: next.worker || null, q: next.q.trim() || null, page: next.page || null },
     });
   }
 
@@ -84,6 +87,14 @@ export class AdminOrders {
 
   protected pay(o: DeskOrderSummary): string {
     return o.status === 'PENDING_PAYMENT' || !o.paymentStatus ? '—' : paymentLabel(o.paymentStatus, o.paymentMethod);
+  }
+
+  protected progress(o: DeskOrderSummary): ReturnType<typeof progressOf> {
+    return progressOf(o.work);
+  }
+
+  protected names(o: DeskOrderSummary): string {
+    return workersOf(o.work, this.workerNames());
   }
 
   protected money(value: number | null): string {

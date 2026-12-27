@@ -4,14 +4,17 @@ import { Router, RouterLink } from '@angular/router';
 import { ORDER_STATUS_LABEL, Order, OrderItem, OrderService, OrderStatus, STUDIO_PATH } from '../../core/api/order.service';
 import { usd } from '../../core/config/money';
 import { ApiProblem } from '../../core/http/api';
-import { fromCm } from '../design/measure/measurements';
-import { OrderPicture } from '../../shared/order-picture/order-picture';
+import { CatalogueService } from '../../core/api/catalogue.service';
+import { GarmentPicture } from '../design/stage/garment-picture';
+import { GarmentSummary } from '../../shared/garment-summary/garment-summary';
+import { orderPictures } from '../../shared/order-picture/order-picture';
 import { downloadReceipt, receiptTitle } from '../../shared/receipt/receipt-pdf';
 import { ContactDraft, ContactForm, EMPTY_CONTACT, contactDraft, contactProblem, toContact } from '../checkout/contact-form';
 import { totalLines } from '../checkout/order-lines';
 
 /** The steps a paid order moves through. */
-const PATH: readonly OrderStatus[] = ['SUBMITTED', 'CONFIRMED', 'IN_PRODUCTION', 'READY', 'DELIVERED'];
+// A placed order is being made at once: there is no waiting to be confirmed.
+const PATH: readonly OrderStatus[] = ['IN_PRODUCTION', 'READY', 'DELIVERED'];
 /** How often, and how many times, to ask again while a payment is still being confirmed. */
 const RECHECK_MS = 2500;
 const RECHECKS = 6;
@@ -23,7 +26,7 @@ const RECHECKS = 6;
  */
 @Component({
   selector: 'app-order-detail',
-  imports: [RouterLink, DatePipe, OrderPicture, ContactForm],
+  imports: [RouterLink, DatePipe, GarmentSummary, ContactForm],
   templateUrl: './order-detail.html',
   styleUrls: ['./account.scss', './orders.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +42,7 @@ export class OrderDetail {
   readonly placed = input<string>();
 
   private readonly orders = inject(OrderService);
+  private readonly catalogue = inject(CatalogueService);
   private readonly router = inject(Router);
 
   protected readonly order = signal<Order | null>(null);
@@ -49,7 +53,7 @@ export class OrderDetail {
   protected readonly checking = signal(false);
   protected readonly label = ORDER_STATUS_LABEL;
   protected readonly path = PATH;
-  protected readonly reached = computed(() => PATH.indexOf(this.order()?.status ?? 'SUBMITTED'));
+  protected readonly reached = computed(() => PATH.indexOf(this.order()?.status ?? 'IN_PRODUCTION'));
   protected readonly unpaid = computed(() => this.order()?.status === 'PENDING_PAYMENT');
   protected readonly totals = computed(() => {
     const o = this.order();
@@ -75,10 +79,6 @@ export class OrderDetail {
     return usd(value);
   }
 
-  protected length(cm: number, unit: 'IN' | 'CM'): string {
-    return unit === 'IN' ? `${fromCm(cm, 'in')} in` : `${fromCm(cm, 'cm')} cm`;
-  }
-
   /** The studio that reopens a garment: each kind has its own. */
   protected studio(item: OrderItem): string {
     return STUDIO_PATH[item.garment] ?? '/design/jacket';
@@ -93,7 +93,12 @@ export class OrderDetail {
     this.makingPdf.set(true);
     this.error.set('');
     try {
-      await downloadReceipt(o);
+      // The paper shows each garment as it was designed. Pictures are drawn one garment after another: the renderer is shared.
+      const pictures: GarmentPicture[][] = [];
+      for (const item of o.items) {
+        pictures.push(await orderPictures(item, this.catalogue).catch(() => []));
+      }
+      await downloadReceipt(o, pictures);
     } catch {
       this.error.set('The PDF could not be made. Please reload the page and try again.');
     } finally {

@@ -39,7 +39,7 @@ export interface Field {
   book?: boolean;
 }
 
-export type ResourceKey = 'fabrics' | 'brands' | 'linings' | 'buttons' | 'measurements' | 'home';
+export type ResourceKey = 'fabrics' | 'brands' | 'linings' | 'buttons' | 'accessories' | 'measurements' | 'home';
 export type Item = Record<string, unknown>;
 
 export interface ResourceSchema {
@@ -82,6 +82,11 @@ const LINING_PATTERNS = opt(['SOLID', 'Plain'], ['STRIPE', 'Stripe'], ['DOT', 'D
 const BUTTON_MATERIALS = opt(
   ['HORN', 'Horn'], ['COROZO', 'Corozo (tagua nut)'], ['MOTHER_OF_PEARL', 'Mother-of-pearl'], ['BONE', 'Bone'],
   ['BRASS', 'Brass'], ['METAL', 'Other metal'], ['RESIN', 'Resin'],
+);
+
+const ACCESSORY_KINDS = opt(
+  ['TIE', 'Tie'], ['BOW_TIE', 'Bow tie'], ['POCKET_SQUARE', 'Pocket square'], ['CUFFLINKS', 'Cufflinks'], ['BELT', 'Belt'],
+  ['BRACES', 'Braces'], ['SOCKS', 'Socks'], ['SCARF', 'Scarf'], ['OTHER', 'Other'],
 );
 
 const GARMENTS = opt(['JACKET', 'Jacket'], ['SUIT', 'Two-piece suit'], ['THREE_PIECE', 'Three-piece suit'], ['TROUSER', 'Trouser'], ['WAISTCOAT', 'Waistcoat'], ['SHIRT', 'Shirt']);
@@ -230,6 +235,26 @@ export const SCHEMAS: Record<ResourceKey, ResourceSchema> = {
     ],
     primary: (i) => text(i, 'title'),
     secondary: (i) => `${label(HOME_LAYOUTS, i['layout'])} · position ${i['sortOrder']}`,
+  },
+  accessories: {
+    key: 'accessories',
+    title: 'Accessories',
+    singular: 'accessory',
+    intro: 'Ties, pocket squares, cufflinks and anything else you sell ready-made. Each has a name, a kind, a price for one and a photo. Customers add them to their bag beside their garments.',
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true, max: 120, half: true, placeholder: 'e.g. Navy grenadine tie' },
+      { key: 'category', label: 'Kind', type: 'select', required: true, options: ACCESSORY_KINDS, initial: 'TIE', half: true },
+      { key: 'price', label: 'Price for one (USD)', type: 'money', required: true, min: 0, half: true },
+      { key: 'brand', label: 'Brand or maker', type: 'text', max: 120, half: true },
+      { key: 'imageId', label: 'Photo', type: 'image', hint: 'Shown large on the accessory page. A square photo on a plain, light background looks best.' },
+      { key: 'description', label: 'Description', type: 'textarea', max: 1000, hint: 'Shown to customers: what it is, what it is made of, what it goes with.' },
+      SHOW,
+      { key: 'material', label: 'Material', type: 'text', max: 120, half: true, advanced: true, placeholder: 'e.g. 100% silk' },
+      { key: 'colourName', label: 'Colour', type: 'text', max: 60, half: true, advanced: true },
+    ],
+    primary: (i) => text(i, 'name'),
+    secondary: (i) => [label(ACCESSORY_KINDS, i['category']), text(i, 'brand'), text(i, 'colourName')].filter(Boolean).join(' · '),
+    price: (i) => money(i['price'], 'each'),
   },
   buttons: {
     key: 'buttons',

@@ -1,4 +1,4 @@
-import { JACKET_MEASURES, MeasureDraft, bodyDone, bodyOf, convertEntered, enteredFromOrder, fromCm, heightCm, heightError, measureError, toCm, weightError, weightKg } from './measurements';
+import { JACKET_MEASURES, MeasureDraft, bodyDone, bodyOf, convertEntered, enteredFromOrder, fromCm, heightCm, heightError, measureError, toCm, weightError, weightKg, nothingWrong } from './measurements';
 
 const chest = JACKET_MEASURES.find((m) => m.code === 'chest')!;
 
@@ -78,5 +78,13 @@ describe('height and weight', () => {
     const item = { measurements: [{ code: 'chest', valueCm: 101.6 }], options: [{ key: 'height', value: '177.8' }, { key: 'weight', value: '81.6' }] };
     expect(enteredFromOrder(item, 'in')).toEqual({ chest: '40', height: '70', weight: '180' });
     expect(enteredFromOrder(item, 'cm')).toEqual({ chest: '101.6', height: '177.8', weight: '81.6' });
+  });
+
+  it('lets a garment wait with empty boxes, but not with a wrong one', () => {
+    const none: MeasureDraft = { mode: 'own', unit: 'cm', entered: {} };
+    expect(nothingWrong(none, JACKET_MEASURES)).toBe(true);
+    expect(nothingWrong({ ...none, entered: { height: '178', chest: '102' } }, JACKET_MEASURES)).toBe(true);
+    expect(nothingWrong({ ...none, entered: { height: '9' } }, JACKET_MEASURES)).toBe(false);
+    expect(nothingWrong({ ...none, entered: { chest: '2' } }, JACKET_MEASURES)).toBe(false);
   });
 });
